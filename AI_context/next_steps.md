@@ -106,6 +106,10 @@ the full record and the repro commands.
 | [ISSUE-0002](issues/ISSUE-0002.md) | `pixel_format` and `framebuffer.format` can disagree; a host reading `frame.format` is misled. Needs a design call, not just a patch. |
 | [ISSUE-0003](issues/ISSUE-0003.md) | `enable_trace` is read by nothing. Wire it or remove it. |
 | [ISSUE-0004](issues/ISSUE-0004.md) | Nothing exercises the config surface. Three defects hid there, including one whose test enshrined the bug. |
+| [ISSUE-0010](issues/ISSUE-0010.md) | Frames reported as `RGBA8888` hold host-endian `0x00RRGGBB`; `rgb.h` documents a third layout nobody uses. Found by the AROS m68kemu host. |
+| [ISSUE-0011](issues/ISSUE-0011.md) | Copper write tracing is always on for the first 512 writes, with a process-wide counter, and reaches stderr by default. |
+| [ISSUE-0012](issues/ISSUE-0012.md) | Public headers lack `extern "C"`; C++ hosts fail to link. |
+| [ISSUE-0013](issues/ISSUE-0013.md) | No license: blocks distributing the AROS integration. A decision, not a patch. |
 
 ## Not on the critical path
 
