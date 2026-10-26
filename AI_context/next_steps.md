@@ -114,6 +114,7 @@ the full record and the repro commands.
 | [ISSUE-0015](issues/ISSUE-0015.md) | A plain CMake build has no `-O` and is ~5x slower than Release (slower than real time for a host); the cost of `cycle_exact` is unmeasured. |
 | [ISSUE-0016](issues/ISSUE-0016.md) | `rigel_keyboard_inject()` has no queue or acknowledge handshake: back-to-back keys overwrite each other, so every host paces keys itself. |
 | [ISSUE-0017](issues/ISSUE-0017.md) | No audio stream: every host polls `rigel_get_audio_sample()` per step, quantising sample time to its step size. |
+| [ISSUE-0018](issues/ISSUE-0018.md) | **Audio interrupts are never raised**: the Paula audio IRQ sink is not wired, so `AUD0`-`AUD3` never reach `INTREQ`. Breaks interrupt-driven music. |
 
 ## Not on the critical path
 
