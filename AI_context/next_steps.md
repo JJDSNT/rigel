@@ -113,6 +113,7 @@ the full record and the repro commands.
 | [ISSUE-0014](issues/ISSUE-0014.md) | `rigel_get_clock_hz()` is the CPU rate but pairs naturally with `rigel_cycles_to_us()` on CCK counts: off by two, warned only in `timing_model.md`. |
 | [ISSUE-0015](issues/ISSUE-0015.md) | A plain CMake build has no `-O` and is ~5x slower than Release (slower than real time for a host); the cost of `cycle_exact` is unmeasured. |
 | [ISSUE-0016](issues/ISSUE-0016.md) | `rigel_keyboard_inject()` has no queue or acknowledge handshake: back-to-back keys overwrite each other, so every host paces keys itself. |
+| [ISSUE-0017](issues/ISSUE-0017.md) | No audio stream: every host polls `rigel_get_audio_sample()` per step, quantising sample time to its step size. |
 
 ## Not on the critical path
 
