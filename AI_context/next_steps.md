@@ -110,6 +110,7 @@ the full record and the repro commands.
 | [ISSUE-0011](issues/ISSUE-0011.md) | Copper write tracing is always on for the first 512 writes, with a process-wide counter, and reaches stderr by default. |
 | [ISSUE-0012](issues/ISSUE-0012.md) | Public headers lack `extern "C"`; C++ hosts fail to link. |
 | [ISSUE-0013](issues/ISSUE-0013.md) | No license: blocks distributing the AROS integration. A decision, not a patch. |
+| [ISSUE-0014](issues/ISSUE-0014.md) | `rigel_get_clock_hz()` is the CPU rate but pairs naturally with `rigel_cycles_to_us()` on CCK counts: off by two, warned only in `timing_model.md`. |
 
 ## Not on the critical path
 
