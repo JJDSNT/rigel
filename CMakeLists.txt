@@ -167,6 +167,7 @@ if(RIGEL_BUILD_TESTS)
         test_irq
         test_custom_map
         test_timing
+        test_event_stepping
         test_beam
         test_agnus_domains
         test_cia

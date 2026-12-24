@@ -177,6 +177,18 @@ void cia_timers_step(CIA *cia, uint64_t ticks)
     }
 }
 
+uint32_t cia_timers_ticks_to_underflow(const CIA *cia)
+{
+    uint32_t next = 0xffffffffu;
+
+    if ((cia->cra & CIA_CRA_START) && !(cia->cra & CIA_CRA_INMODE))
+        next = (uint32_t)cia->ta_counter + 1u;
+    if ((cia->crb & CIA_CRB_START) && ((cia->crb >> 5) & 0x03u) == 0u &&
+        (uint32_t)cia->tb_counter + 1u < next)
+        next = (uint32_t)cia->tb_counter + 1u;
+    return next;
+}
+
 void cia_timers_count_cnt(CIA *cia, uint32_t pulses)
 {
     int uf_a = 0;

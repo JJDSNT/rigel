@@ -10,6 +10,9 @@ rigel_u32 agnus_cycles_to_vertb(const beam_state_t *beam)
     if (agnus_is_vertb_position(hpos, vpos))
         return 0;
 
+    if (vpos == AGNUS_VERTB_VPOS && hpos < AGNUS_VERTB_HPOS)
+        return (rigel_u32)(AGNUS_VERTB_HPOS - hpos);
+
     /* Cycles remaining in the current line after hpos */
     rigel_u32 cycles = (rigel_u32)(line_clocks - hpos);
 

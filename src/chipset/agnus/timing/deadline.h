@@ -42,6 +42,9 @@ typedef struct agnus_deadlines {
     /* Keyboard: cycles until its next code has reached CIA-A, which raises PORTS. */
     rigel_u32 keyboard;
 
+    /* CIAs: cycles until a timer of either underflows next, which may raise PORTS or EXTER. */
+    rigel_u32 cia;
+
     /* Serial: cycles until a word has been sent or received, which raises TBE or RBF. */
     rigel_u32 serial;
 

@@ -15,7 +15,6 @@
 #include "rigel/rigel_custom.h"
 
 /* CIA-A runs at E-clock = CCK/5. One E-clock tick per 5 CCK. */
-#define CIA_CCK_PER_ECLOCK 5u
 
 void rigel_chipset_reset(RigelChipset *chipset)
 {

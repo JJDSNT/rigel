@@ -9,10 +9,12 @@
 #include "chipset/chipset.h"
 #include "cia/cia.h"
 #include "cia/cia_ports.h"
+#include "cia/cia_timers.h"
 #include "debug/log.h"
 #include "chipset/agnus/agnus_config.h"
 #include "chipset/agnus/beam.h"
 #include "chipset/agnus/blitter/blitter.h"
+#include "chipset/agnus/dma/dmacon.h"
 #include "chipset/agnus/timing/deadline.h"
 #include "chipset/agnus/timing/slot_scheduler.h"
 #include "chipset/agnus/timing/vblank.h"
@@ -315,6 +317,45 @@ rigel_cycle_t rigel_get_time(const RigelContext *ctx)
     return ctx->chipset.cycles;
 }
 
+static rigel_u32 rigel_cycles_to_cia_timer(const RigelContext *ctx)
+{
+    rigel_u32 a = cia_timers_ticks_to_underflow(&ctx->chipset.cia[0]);
+    rigel_u32 b = cia_timers_ticks_to_underflow(&ctx->chipset.cia[1]);
+    rigel_u32 ticks = a < b ? a : b;
+
+    return ticks == 0xffffffffu ? AGNUS_DEADLINE_UNKNOWN :
+        ticks * CIA_CCK_PER_ECLOCK - ctx->chipset.cia_eclock_rem;
+}
+
+bool rigel_cpu_must_follow(const RigelContext *ctx)
+{
+    const RigelChipset *chipset;
+    int channel;
+
+    if (ctx == NULL) {
+        return false;
+    }
+    chipset = &ctx->chipset;
+    if (blitter_is_busy(&chipset->agnus.blitter) || chipset->paula.disk.dma_active) {
+        return true;
+    }
+    if (dmacon_copen(ctx->chipset.agnus.dma.dmacon) && !chipset->agnus.copper.waiting &&
+        !chipset->agnus.copper.stopped_until_vbl && chipset->agnus.copper.fetch_pending) {
+        return true;
+    }
+    for (channel = 0; channel < RIGEL_PAULA_AUDIO_CHANNELS; ++channel) {
+        const rigel_audio_channel_t *ch = &chipset->paula.audio.ch[channel];
+
+        /* The word it has asked for raises an interrupt, even when the channel has been
+         * turned off since. Which slot brings it depends on the other DMA. */
+        if (ch->state == RIGEL_AUDIO_DMA_FIRST ||
+            (ch->state == RIGEL_AUDIO_IDLE && (ch->dma_request || ch->dma_latched))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static rigel_cycle_t rigel_get_deadline(const RigelContext *ctx,
                                         bool include_internal_slot)
 {
@@ -337,12 +378,24 @@ static rigel_cycle_t rigel_get_deadline(const RigelContext *ctx,
     }
     d.beam_line_end = line_end;
 
+    /* What is happening now has been noticed. A deadline of zero would only hide those
+     * that are still to come. */
     d.vertb = agnus_cycles_to_vertb(&ctx->chipset.agnus.beam);
+    if (d.vertb == 0u) {
+        d.vertb = AGNUS_DEADLINE_UNKNOWN;
+    }
 
-    d.copper_wait = rigel_copper_domain_cycles_to_wait(
-        &ctx->chipset.agnus.copper,
-        &ctx->chipset.agnus.beam
-    );
+    if (dmacon_copen(ctx->chipset.agnus.dma.dmacon)) {
+        d.copper_wait = rigel_copper_domain_cycles_to_wait(
+            &ctx->chipset.agnus.copper,
+            &ctx->chipset.agnus.beam
+        );
+        if (d.copper_wait == 0u) {      /* it goes on at the next clock, or after the Blitter */
+            d.copper_wait = ctx->chipset.agnus.copper.wait_blitter &&
+                blitter_is_busy(&ctx->chipset.agnus.blitter) ? AGNUS_DEADLINE_UNKNOWN : 1u;
+        }
+    }
+    d.cia = rigel_cycles_to_cia_timer(ctx);
 
     d.audio = audio_cycles_to_next_event(&ctx->chipset.paula.audio);
     d.disk  = disk_cycles_to_next_event(&ctx->chipset.paula.disk);

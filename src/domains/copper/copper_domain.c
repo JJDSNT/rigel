@@ -61,12 +61,15 @@ void rigel_copper_domain_vbl_reload(copper_state_t *copper)
     copper_vbl_reload(copper);
 }
 
+/* Within the current line only: at its end the vertical comparison changes, and with
+ * eight bits it starts again at line 256. */
 rigel_u32 rigel_copper_domain_cycles_to_wait(const copper_state_t *copper,
                                               const beam_state_t *beam)
 {
-    rigel_u32 current, target, frame_total;
+    rigel_u16 vertical;
+    rigel_u16 target;
 
-    if (copper == NULL || beam == NULL || !copper->waiting)
+    if (copper == NULL || beam == NULL || !copper->waiting || copper->stopped_until_vbl)
         return COPPER_DEADLINE_NONE;
 
     if (copper_beam_cmp(beam->vpos, beam->hpos,
@@ -74,19 +77,17 @@ rigel_u32 rigel_copper_domain_cycles_to_wait(const copper_state_t *copper,
                         copper->wait_vpmask, copper->wait_hpmask))
         return 0;
 
-    /* Full-mask fast path: exact CCK count to wait target */
-    if (copper->wait_vpmask == 0xFFu && copper->wait_hpmask == 0xFEu) {
-        current = (rigel_u32)beam->vpos * beam->line_clocks + beam->hpos;
-        target  = (rigel_u32)copper->wait_vpos * beam->line_clocks + copper->wait_hpos;
-        if (target > current)
-            return target - current;
-        /* Target is in the next frame */
-        frame_total = (rigel_u32)beam->frame_lines * beam->line_clocks;
-        return frame_total - current + target;
-    }
+    vertical = (rigel_u16)(beam->vpos & copper->wait_vpmask);
+    target = (rigel_u16)(copper->wait_vpos & copper->wait_vpmask);
+    if (vertical != target)
+        return (rigel_u32)(beam->line_clocks - beam->hpos);
 
-    /* Partial mask: conservative — re-check at the next line boundary */
-    return (rigel_u32)(beam->line_clocks - beam->hpos);
+    /* The first position to the right that satisfies the horizontal comparison. */
+    for (target = (rigel_u16)(beam->hpos + 1u); target < beam->line_clocks; ++target) {
+        if ((target & copper->wait_hpmask & 0xFEu) >= (copper->wait_hpos & copper->wait_hpmask & 0xFEu))
+            break;
+    }
+    return (rigel_u32)(target - beam->hpos);
 }
 
 void rigel_copper_domain_step(copper_state_t *copper, const beam_state_t *beam,

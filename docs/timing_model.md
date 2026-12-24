@@ -76,6 +76,43 @@ Use it when the host only needs externally visible events and calls
 every CCK. Hosts that arbitrate the chip bus slot-by-slot must continue using
 `rigel_get_next_deadline()` and `rigel_get_next_bus_change()`.
 
+### Letting the CPU run ahead
+
+A host need not step after every instruction. Stepping in larger pieces does not skip or
+round anything, since every CCK is processed all the same; only the moment at which the
+host does it changes. A CPU cannot tell the difference when the host keeps these rules:
+
+1. Before the CPU reads or writes a register, step to the CPU's time.
+2. Before the CPU, or the host on its behalf, writes Chip RAM, step to the CPU's time: DMA
+   must still read the old value until then.
+3. After an instruction, step to the CPU's time if `rigel_cpu_must_follow()` is true or the
+   CPU's time has reached `rigel_get_next_observable_deadline()`. Stop at each deadline on
+   the way, so that a frame is taken when it ends.
+4. Ask for both again after every step, register access and input (a key, a serial word):
+   each may cancel, delay or bring forward what was expected.
+
+Reading Chip RAM needs no step: while something else may write it, rule 3 already keeps the
+chipset at the end of the last instruction.
+
+`rigel_cpu_must_follow()` is true while the Copper executes instructions, the Blitter is
+busy, disk DMA is active, or a sound channel waits for a word that raises an interrupt.
+What these do next depends on the arbitration of every slot, so no deadline is given.
+Everything else the CPU can notice by itself, which is the interrupt level, has a deadline:
+the end of each line (with CIA-B's TOD), VERTB, a Copper WAIT, the end of a sound period, the timers
+of both CIAs, the keyboard, the serial port and the disk.
+
+The guarantee is about what a program sees at the end of each instruction. It says nothing
+of the time between two stages of one instruction, nor of chip bus wait states, which are
+the host's business (`rigel_get_bus_state()`).
+
+`tests/test_event_stepping.c` runs random programs on machines stepped one clock at a time,
+after each instruction, and by these rules, on OCS and ECS, PAL and NTSC, with fast and slow
+CPUs, and compares registers, memory, interrupts, pictures, sound and serial output. For a
+longer search: `test_event_stepping PROGRAMS FRAMES FIRST_SEED`.
+
+One output of the CIAs is excluded: a timer's pulse on port B lasts until the CIA is
+stepped next, so its length has always depended on the size of the steps.
+
 `rigel_step_result_t` carries the current time and an event bitmask:
 
 ```c

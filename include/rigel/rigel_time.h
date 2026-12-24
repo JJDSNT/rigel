@@ -19,6 +19,14 @@ rigel_cycle_t       rigel_get_next_deadline(const RigelContext *ctx);
 /* Next host-observable event. Unlike rigel_get_next_deadline(), this excludes
  * internal DMA-slot boundaries that rigel_step() already processes itself. */
 rigel_cycle_t       rigel_get_next_observable_deadline(const RigelContext *ctx);
+/* For a host that lets the CPU run ahead and calls rigel_step_until() only when needed.
+ * While this is true, the chipset may at any clock do something the CPU can notice and
+ * that no deadline announces: the Copper is executing instructions, the Blitter or the
+ * disk may write Chip RAM, or a sound channel waits for a word that raises an interrupt. Step to the
+ * CPU's time after each instruction. While it is false, nothing the CPU can notice
+ * without reading a register changes before rigel_get_next_observable_deadline(), unless
+ * the host itself changes something. See docs/timing_model.md. */
+bool                rigel_cpu_must_follow(const RigelContext *ctx);
 rigel_step_result_t rigel_step(RigelContext *ctx, rigel_cycle_t cycles);
 rigel_step_result_t rigel_step_until(RigelContext *ctx, rigel_cycle_t target_time);
 

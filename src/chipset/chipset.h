@@ -10,6 +10,9 @@
 #include "rtc/rtc.h"
 #include "rigel/rigel_floppy.h"
 #include "rigel/rigel_snapshot.h"
+
+/* The CIAs count the E clock, a fifth of the colour clock. */
+#define CIA_CCK_PER_ECLOCK 5u
 #include "rigel/rigel_types.h"
 
 enum {
