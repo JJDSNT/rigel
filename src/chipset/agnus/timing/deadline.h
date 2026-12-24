@@ -39,6 +39,9 @@ typedef struct agnus_deadlines {
      * Source: disk_cycles_to_next_event() — countdown field when in countdown phase. */
     rigel_u32 disk;
 
+    /* Keyboard: cycles until its next code has reached CIA-A, which raises PORTS. */
+    rigel_u32 keyboard;
+
     /* Serial: cycles until a word has been sent or received, which raises TBE or RBF. */
     rigel_u32 serial;
 

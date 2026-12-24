@@ -346,6 +346,7 @@ static rigel_cycle_t rigel_get_deadline(const RigelContext *ctx,
 
     d.audio = audio_cycles_to_next_event(&ctx->chipset.paula.audio);
     d.disk  = disk_cycles_to_next_event(&ctx->chipset.paula.disk);
+    d.keyboard = keyboard_cycles_to_next_event(&ctx->chipset.keyboard, &ctx->chipset.cia[0]);
     d.serial = serial_cycles_to_next_event(&ctx->chipset.paula.serial);
     if (include_internal_slot) {
         d.slot = agnus_slot_scheduler_next_event(

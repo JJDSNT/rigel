@@ -11,6 +11,8 @@ void    cia_serial_on_cnt_rising(CIA *cia);
 void    cia_serial_on_timer_a_underflow(CIA *cia);
 void    cia_serial_write_sdr(CIA *cia, uint8_t value);
 int     cia_serial_receive_byte(CIA *cia, uint8_t value);
+/* Drops a transfer in either direction, as a change of direction does. */
+void    cia_serial_abort(CIA *cia);
 uint8_t cia_serial_sp_output_level(const CIA *cia);
 uint8_t cia_serial_cnt_output_level(const CIA *cia);
 

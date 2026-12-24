@@ -3,6 +3,7 @@
 
 #include "agnus/agnus_state.h"
 #include "cia/cia.h"
+#include "cia/keyboard.h"
 #include "denise/denise_state.h"
 #include "floppy/floppy_drive.h"
 #include "paula/paula_state.h"
@@ -24,6 +25,7 @@ struct RigelChipset {
     RigelDenise denise;
     RigelPaula  paula;
     CIA_State   cia[RIGEL_CIA_COUNT]; /* cia[0]=CIA-A (PORTS/IPL2), cia[1]=CIA-B (EXTER/IPL6) */
+    Keyboard    keyboard;             /* on CIA-A's serial port */
     rigel_u32   cia_eclock_rem;       /* fractional E-clock tick accumulator */
     RigelRTC    rtc;
     FloppyDrive floppy[RIGEL_FLOPPY_DRIVE_COUNT];

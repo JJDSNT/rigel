@@ -8,19 +8,18 @@
 typedef struct RigelContext RigelContext;
 
 /*
- * Inject an Amiga keyboard event.
+ * A key went down or up on the emulated keyboard.
  *
- * amiga_keycode: raw Amiga scancode, 7 bits (0x00–0x77).
- *   Common values: 0x41='A', 0x45='Esc', 0x60='Return', 0x40='Space', etc.
- *   See Amiga Hardware Reference Manual, Appendix E.
+ * amiga_keycode: raw Amiga key code, 7 bits (0x00-0x77). Common values:
+ *   0x20 = A, 0x45 = Esc, 0x44 = Return, 0x40 = Space, 0x59 = F10. See the
+ *   Hardware Reference Manual, Appendix G. A key that is held must be reported
+ *   once: the Amiga's keyboard does not repeat.
  *
- * pressed: true = key down, false = key up.
- *
- * Internally serialises the key code into CIA-A SDR using the Amiga keyboard
- * protocol (inverted, MSB first) and raises PORTS (IPL 2).
- * The host's interrupt handler will see RIGEL_EVENT_IRQ_CHANGED and can deliver
- * IPL 2 to the CPU; the CPU's interrupt handler reads CIA-A SDR to get the code.
+ * The code goes to CIA-A over the keyboard's serial line. It arrives about half
+ * a millisecond of emulated time later and raises PORTS (IPL 2). The next one
+ * follows only when the program has answered with its pulse, as on hardware, so
+ * several keys may be reported at once. Returns false when 32 are waiting.
  */
-void rigel_keyboard_inject(RigelContext *ctx, rigel_u8 amiga_keycode, bool pressed);
+bool rigel_keyboard_inject(RigelContext *ctx, rigel_u8 amiga_keycode, bool pressed);
 
 #endif

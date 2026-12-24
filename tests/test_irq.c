@@ -50,6 +50,7 @@ int main(void)
     rigel_cia_write(ctx, 0u, CIA_REG_ICR, CIA_ICR_SETCLR | CIA_ICR_SP);
     rigel_cia_write(ctx, 1u, CIA_REG_ICR, CIA_ICR_SETCLR | CIA_ICR_SP);
     rigel_keyboard_inject(ctx, 0x20u, true);
+    rigel_step(ctx, 2000u);     /* the code takes half a millisecond */
 
     if ((rigel_get_intreq(ctx) & RIGEL_PAULA_INT_PORTS) == 0u ||
         (rigel_get_intreq(ctx) & RIGEL_PAULA_INT_EXTER) != 0u) {

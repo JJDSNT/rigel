@@ -107,6 +107,7 @@ add_library(rigel
     src/cia/cia_timers.c
     src/cia/cia_tod.c
     src/cia/cia_ports.c
+    src/cia/keyboard.c
     src/rtc/rtc.c
     src/bus/rigel_bus.c
     src/bus/chip_ram_if.c
@@ -179,6 +180,7 @@ if(RIGEL_BUILD_TESTS)
         test_audio_dma
         test_audio_stream
         test_input
+        test_keyboard
         test_denise
         test_video_modes
         test_simd

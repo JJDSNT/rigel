@@ -2,6 +2,7 @@
 #include "rigel/rigel_keyboard.h"
 
 #include "cia/cia.h"
+#include "cia/cia_serial.h"
 #include "cia/cia_ports.h"
 #include "chipset/chipset.h"
 #include "core/rigel_context.h"
@@ -96,11 +97,20 @@ rigel_u8 rigel_cia_read(RigelContext *ctx, rigel_u32 cia_id, rigel_u8 reg)
 
 void rigel_cia_write(RigelContext *ctx, rigel_u32 cia_id, rigel_u8 reg, rigel_u8 value)
 {
+    bool was_output;
+
     if (ctx == NULL || cia_id >= RIGEL_CIA_COUNT) {
         return;
     }
 
+    was_output = (ctx->chipset.cia[cia_id].cra & CIA_CRA_SPMODE) != 0u;
     cia_write_reg(&ctx->chipset.cia[cia_id], reg, value);
+
+    /* The pulse by which a program tells the keyboard to go on */
+    if (cia_id == 0 && was_output && (ctx->chipset.cia[0].cra & CIA_CRA_SPMODE) == 0u) {
+        cia_serial_abort(&ctx->chipset.cia[0]);
+        keyboard_pulse(&ctx->chipset.keyboard);
+    }
 
     /* Route CIA-B PRB/DDRB writes to floppy drive control logic */
     if (cia_id == 1 && (reg == CIA_REG_PRB || reg == CIA_REG_DDRB)) {
@@ -108,20 +118,12 @@ void rigel_cia_write(RigelContext *ctx, rigel_u32 cia_id, rigel_u8 reg, rigel_u8
     }
 }
 
-void rigel_keyboard_inject(RigelContext *ctx, rigel_u8 amiga_keycode, bool pressed)
+bool rigel_keyboard_inject(RigelContext *ctx, rigel_u8 amiga_keycode, bool pressed)
 {
-    rigel_u8 sdr_byte;
-
     if (ctx == NULL) {
-        return;
+        return false;
     }
 
-    /*
-     * Amiga keyboard wire format: ~((keycode << 1) | up_flag), MSB first.
-     * up_flag = 0 for keydown, 1 for keyup.
-     * cia_receive_sdr injects the byte into CIA-A SDR and fires SP interrupt
-     * -> Paula INTREQ PORTS -> IPL 2.
-     */
-    sdr_byte = (rigel_u8)(~(((rigel_u8)(amiga_keycode << 1u)) | (pressed ? 0u : 1u)));
-    cia_receive_sdr(&ctx->chipset.cia[0], sdr_byte);
+    return keyboard_key(&ctx->chipset.keyboard,
+                        (rigel_u8)((amiga_keycode & 0x7fu) | (pressed ? 0u : 0x80u)));
 }

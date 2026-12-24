@@ -44,6 +44,7 @@ void rigel_chipset_reset(RigelChipset *chipset)
 
     cia_init(&chipset->cia[0], CIA_PORT_A);
     cia_init(&chipset->cia[1], CIA_PORT_B);
+    keyboard_reset(&chipset->keyboard);
     cia_attach_paula(&chipset->cia[0], &chipset->paula);
     cia_attach_paula(&chipset->cia[1], &chipset->paula);
     /* PA0 (OVL) and PA1 (LED) are outputs — required for ROM overlay control. */
@@ -107,6 +108,7 @@ void rigel_chipset_step(RigelContext *ctx, rigel_u32 cycles)
         cia_step(&chipset->cia[1], (uint64_t)eclock_ticks);
     }
 
+    keyboard_step(&chipset->keyboard, &chipset->cia[0], cycles);
 }
 
 void rigel_chipset_take_snapshot(const RigelChipset *chipset, rigel_snapshot_t *snapshot)

@@ -30,6 +30,16 @@ void cia_serial_reset(CIA *cia)
     cia->serial_out_buffer_full = 0u;
 }
 
+void cia_serial_abort(CIA *cia)
+{
+    cia->serial_in_shift = 0x00u;
+    cia->serial_in_bits = 0u;
+    cia->serial_out_bits = 0u;
+    cia->serial_out_busy = 0u;
+    cia->serial_out_buffer_full = 0u;
+    cia->sp_output_level = 1u;
+}
+
 void cia_serial_set_sp_input(CIA *cia, uint8_t level)
 {
     cia->sp_input_level = level ? 1u : 0u;
