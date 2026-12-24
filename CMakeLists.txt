@@ -183,6 +183,7 @@ if(RIGEL_BUILD_TESTS)
         test_input
         test_keyboard
         test_denise
+        test_sprite_priority
         test_video_modes
         test_simd
         test_baremetal_log

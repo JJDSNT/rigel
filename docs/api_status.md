@@ -182,7 +182,7 @@ sem race condition dentro do mesmo `rigel_step`.
 | HAM6 mode | ✅ | `ham6_decode_pixel` ligado no compositor; estado prev_rgb por linha |
 | EHB mode (Extra-Half-Brite) | ✅ | automático com 6 planos + !HAM + !DUAL; `ehb_resolve_color` |
 | Dual-playfield mode | ✅ | `dualpf_decode` + BPLCON2 PF1P/PF2P resolve PF1 vs PF2 |
-| Sprite/PF priority (BPLCON2) | ✅ | `pair + PFxP < 4` determina se sprite bate playfield; iteração 7→0 |
+| Sprite/PF priority (BPLCON2) | ✅ | `pair < PFxP` determina se sprite bate playfield (HRM, tabela 7-2); playfield único usa PF2P; iteração 7→0 |
 
 ---
 

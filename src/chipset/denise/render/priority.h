@@ -7,8 +7,9 @@
 /* Sprite/playfield priority resolution (BPLCON2).
  *
  * BPLCON2 layout:
- *   Bits [2:0]  PF1P — playfield 1 priority vs sprites (0 = below all, 4 = above sp0-5)
- *   Bits [5:3]  PF2P — playfield 2 priority vs sprites
+ *   Bits [2:0]  PF1P — how many sprite pairs stand before playfield 1
+ *               (0 = before all sprites, 4 = behind all; HRM table 7-2)
+ *   Bits [5:3]  PF2P — the same for playfield 2, and for a single playfield
  *   Bit  6      KILLEHB — disable EHB (ECS)
  *   Bit  9      RDRAM — (ECS)
  *

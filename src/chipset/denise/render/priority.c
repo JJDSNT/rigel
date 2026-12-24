@@ -7,7 +7,8 @@
  *
  * A sprite pair p (= sprite_num / 2) beats a playfield when either:
  *   - the playfield pixel is transparent (pf_color == 0), or
- *   - pair + PFxP < 4  (lower pair number = higher sprite priority).
+ *   - pair < PFxP: PFxP is how many pairs stand before the playfield, from
+ *     0 (none) to 4 (all), HRM table 7-2.
  * Sprites are tested 0→7 so the lowest-numbered non-transparent sprite wins. */
 
 priority_result_t denise_priority_resolve(
@@ -25,7 +26,7 @@ priority_result_t denise_priority_resolve(
     for (i = 0; i < 8; i++) {
         unsigned pair = (unsigned)i / 2u;
         if (!sprite_px[i]) continue;
-        if (pf_color == 0 || pair + pf_prio < 4u) {
+        if (pf_color == 0 || pair < pf_prio) {
             r.from_sprite = true;
             r.sprite_num  = (uint8_t)i;
             r.color_index = sprite_px[i];

@@ -206,7 +206,9 @@ static void compose_line(RigelDenise *denise)
     rigel_simd_fill_u32(output->scanline_rgba, palette[0], scanline_count);
     rigel_simd_fill_u16(output->scanline_rgb565, palette565[0], scanline_count);
     rigel_simd_zero_u8(pf_color, scanline_count);
-    rigel_simd_fill_u8(pf_prio, (rigel_u8)pf1p, scanline_count);
+    /* A single playfield obeys the bits of playfield 2 (HRM, "Setting the
+     * Priority Control Register"). */
+    rigel_simd_fill_u8(pf_prio, (rigel_u8)(is_dual ? pf1p : pf2p), scanline_count);
     rigel_simd_zero_u8(pf_active, scanline_count);
     rigel_simd_zero_u8(spr_active, scanline_count);
 
@@ -445,7 +447,7 @@ static void compose_line(RigelDenise *denise)
                                     (dst_px < RIGEL_DENISE_MAX_SCANLINE_PIXELS)
                                         ? (unsigned)pf_prio[dst_px] : 0u,
                                     (dst_px < RIGEL_DENISE_MAX_SCANLINE_PIXELS &&
-                                     (pf_color[dst_px] == 0 || pair + pf_prio[dst_px] < 4u)) ? 1 : 0);
+                                     (pf_color[dst_px] == 0 || pair < pf_prio[dst_px])) ? 1 : 0);
                         }
                     }
 #endif
@@ -453,7 +455,7 @@ static void compose_line(RigelDenise *denise)
                         break;
                     spr_active[dst_px] |= (uint8_t)(1u << spr);
 
-                    if (pf_color[dst_px] == 0 || pair + pf_prio[dst_px] < 4u) {
+                    if (pf_color[dst_px] == 0 || pair < pf_prio[dst_px]) {
                         output->scanline_rgba[dst_px] = color;
                         output->scanline_rgb565[dst_px] = rgb32_to_rgb565(color);
                     }
