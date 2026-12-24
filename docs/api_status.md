@@ -42,6 +42,10 @@ bool rigel_serial_pop_tx_byte(RigelContext *ctx, rigel_u8 *byte_out);
 
 TX FIFO de 16 bytes. IRQ RBF (recepção) e TBE (transmissão vazia) já funcionam.
 
+Limitações conhecidas: o FIFO descarta em silêncio o que não couber, os bytes não têm
+tempo associado e a leitura de SERDATR limpa RBF. Ver
+[ISSUE-0019](../AI_context/issues/ISSUE-0019.md).
+
 ---
 
 ## P2 — Problemas de polimento com impacto real
@@ -193,7 +197,7 @@ sem race condition dentro do mesmo `rigel_step`.
 | Bitplane DMA | ✅ | ✅ | — | `rigel_get_frame` | planar→chunky feito; BPL1MOD/BPL2MOD aplicados fim-de-linha |
 | Audio | ✅ | ✅ | ✅ | `rigel_audio_set_rate`, `rigel_audio_read`, `rigel_get_audio_sample` | Stream no relógio emulado; AUDIO_READY por período; deadline `audio_cycles_to_next_event` wired |
 | Disk / floppy | ✅ | ✅ | ✅ | insert/eject/status | DF0-3 CIA-B PRB wired ✅; deadline `disk_cycles_to_next_event` wired |
-| Serial | ✅ | ✅ | ✅ | ✅ `rigel_serial_*` | TX FIFO 16 bytes, RBF+TBE IRQ |
+| Serial | parcial | ✅ | ✅ | ✅ `rigel_serial_*` | TX FIFO 16 bytes, RBF+TBE IRQ; limitações em ISSUE-0019 |
 | Input (joy/pot/mouse) | ✅ | ✅ | — | ✅ | joydat, fire(CIA-A), pot buttons |
 | Teclado | ✅ via CIA-B SDR | ✅ | ✅ EXTER | `rigel_keyboard_inject` | ✅ |
 | CIA-A / CIA-B | ✅ | ✅ step+MMIO | ✅ PORTS/EXTER | `rigel_cia_read/write` | CIA-B TOD recebe `/INDEX` sintético |
