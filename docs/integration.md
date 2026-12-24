@@ -142,33 +142,26 @@ if (r.events & RIGEL_EVENT_IRQ_CHANGED)
 
 ## Audio output
 
-Rigel mixes Paula's four channels internally. The host reads the current stereo
-sample at whatever rate its audio callback requires:
+Rigel mixes Paula's four channels and samples the result on its own clock:
 
 ```c
-rigel_audio_sample_t s = rigel_get_audio_sample(ctx);
-/* s.left / s.right — int16_t, Paula four channels mixed */
+rigel_audio_set_rate(ctx, 48000);            /* the rate the host plays at */
+...
+rigel_step_until(ctx, target);               /* steps of any size */
+n = rigel_audio_read(ctx, buffer, max);      /* pairs of int16_t: left, right */
 ```
 
-**Sample-driven (recommended for most hosts):**
-```c
-/* SDL audio callback — fill num_samples frames at sample_rate Hz */
-for (int i = 0; i < num_samples; i++) {
-    rigel_cycle_t target = base_cycle + (uint64_t)i * clock_hz / sample_rate;
-    rigel_step_until(ctx, target);
-    rigel_audio_sample_t s = rigel_get_audio_sample(ctx);
-    buf[i * 2]     = s.left;
-    buf[i * 2 + 1] = s.right;
-}
-```
+Frame n belongs to the emulated time n / rate, so counting frames places sound against
+pictures. Drain at least once per video frame. A host whose
+sound card runs slightly fast or slow can change the rate by a few hertz at any time: the
+stream goes on without a break, and emulated time stays the reference. The host decides how to pace the
+emulation and what to do when it falls behind; Rigel knows no audio device.
 
-**Frame-driven (simpler, lower quality):**
-Call `rigel_get_audio_sample` once per `RIGEL_EVENT_HBLANK` (~15.6 kHz for PAL)
-and resample in the host audio backend.
+`rigel_get_audio_sample(ctx)` returns the level at this instant, for meters and tests.
+`RIGEL_EVENT_AUDIO_READY` fires when at least one channel's period elapses. Playing sound
+by polling either of them folds high frequencies back into the audible range.
 
-**Event-driven:**
-`RIGEL_EVENT_AUDIO_READY` fires when at least one Paula audio channel period
-elapses. Read the current mixed sample with `rigel_get_audio_sample(ctx)`.
+See [paula_audio.md](paula_audio.md) for the behaviour of the channels.
 
 ## Frame pacing
 

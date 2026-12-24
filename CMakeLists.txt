@@ -95,6 +95,7 @@ add_library(rigel
     src/chipset/paula/paula_state.c
     src/chipset/paula/paula_interrupts.c
     src/chipset/paula/audio.c
+    src/chipset/paula/audio_stream.c
     src/chipset/paula/disk.c
     src/chipset/paula/input.c
     src/chipset/paula/serial.c
@@ -175,6 +176,7 @@ if(RIGEL_BUILD_TESTS)
         test_serial
         test_audio
         test_audio_dma
+        test_audio_stream
         test_input
         test_denise
         test_video_modes
@@ -195,6 +197,10 @@ if(RIGEL_BUILD_TESTS)
         )
         add_test(NAME ${test_name} COMMAND ${test_name})
     endforeach()
+
+    if(NOT MSVC)
+        target_link_libraries(test_audio_stream PRIVATE m)
+    endif()
 
     set(DENISE_UNIT_TESTS
         test_priority

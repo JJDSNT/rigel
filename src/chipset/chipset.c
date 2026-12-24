@@ -78,6 +78,8 @@ void rigel_chipset_step(RigelContext *ctx, rigel_u32 cycles)
     frame_lines = chipset->agnus.beam.frame_lines;
 
     rigel_paula_set_dmacon(&chipset->paula, chipset->agnus.dma.dmacon);
+    /* The /LED line, low for a bright LED, turns the audio filter on. */
+    chipset->paula.audio.stream.led_on = (cia_port_a_value(&chipset->cia[0]) & 0x02u) == 0u;
     rigel_agnus_step(ctx, cycles);
     rigel_paula_step(&chipset->paula, cycles);
 

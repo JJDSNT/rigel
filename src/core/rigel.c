@@ -146,6 +146,8 @@ RigelContext *rigel_create(const rigel_config_t *config)
         return NULL;
     }
 
+    ctx->chipset.paula.audio.stream.led_allowed = true;
+
     if (config->log_fn != NULL) {
         rigel_log_set_fn(config->log_fn, config->log_opaque);
     }

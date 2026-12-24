@@ -290,6 +290,8 @@ void audio_sync(audio_state_t *audio)
 
     while (remaining > 0) {
         rigel_u32 step = remaining;
+        int32_t left;
+        int32_t right;
         int channel;
 
         for (channel = 0; channel < RIGEL_PAULA_AUDIO_CHANNELS; ++channel) {
@@ -299,6 +301,8 @@ void audio_sync(audio_state_t *audio)
                 step = ch->period_counter;
             }
         }
+        audio_mix(audio, &left, &right);
+        rigel_audio_stream_hold(&audio->stream, left, right, step);
         remaining -= step;
 
         for (channel = 0; channel < RIGEL_PAULA_AUDIO_CHANNELS; ++channel) {
@@ -323,13 +327,16 @@ void audio_sync(audio_state_t *audio)
 void audio_reset(audio_state_t *audio)
 {
     rigel_audio_irq_sink_t irq;
+    rigel_audio_stream_t *stream;
 
     if (audio == NULL) {
         return;
     }
 
     irq = audio->irq;
-    (void)memset(audio, 0, sizeof(*audio));
+    stream = &audio->stream;
+    rigel_audio_stream_reset(stream);
+    (void)memset(audio, 0, offsetof(audio_state_t, stream));
     audio->irq = irq;
 }
 

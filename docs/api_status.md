@@ -191,7 +191,7 @@ sem race condition dentro do mesmo `rigel_step`.
 | Copper | ✅ | ✅ | ✅ | via events | MOVE/WAIT/SKIP completo |
 | Blitter | ✅ | ✅ | ✅ | via events | BLTPRI + nasty; LINE mode per-slot via `blitter_line_step` |
 | Bitplane DMA | ✅ | ✅ | — | `rigel_get_frame` | planar→chunky feito; BPL1MOD/BPL2MOD aplicados fim-de-linha |
-| Audio | ✅ | ✅ | ✅ | `rigel_get_audio_sample` | AUDIO_READY por período; deadline `audio_cycles_to_next_event` wired |
+| Audio | ✅ | ✅ | ✅ | `rigel_audio_set_rate`, `rigel_audio_read`, `rigel_get_audio_sample` | Stream no relógio emulado; AUDIO_READY por período; deadline `audio_cycles_to_next_event` wired |
 | Disk / floppy | ✅ | ✅ | ✅ | insert/eject/status | DF0-3 CIA-B PRB wired ✅; deadline `disk_cycles_to_next_event` wired |
 | Serial | ✅ | ✅ | ✅ | ✅ `rigel_serial_*` | TX FIFO 16 bytes, RBF+TBE IRQ |
 | Input (joy/pot/mouse) | ✅ | ✅ | — | ✅ | joydat, fire(CIA-A), pot buttons |

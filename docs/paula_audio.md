@@ -36,10 +36,20 @@ fixed low-pass filter of some Amiga models.
 ## Time
 
 The slot scheduler counts colour clocks; the channels catch up whenever something can
-see or change them. Results do not depend on the size of the steps, and the tests
-check that.
+see or change them. Results do not depend on the size of the steps, and both test
+programs check that.
 
 ## Output
 
 `rigel_get_audio_sample()` is the level at this instant. Two channels at full volume are
 full scale. Before, one was, and two were clipped.
+
+The stream (`rigel_audio_set_rate()`, `rigel_audio_read()`) averages that level exactly
+over quarters of a sample and low-passes the result, in integers. For a 7151 Hz square
+wave at 48 kHz, what folds back is below -98 dB, except beside 192 kHz, where it reaches
+-50 dB. The gain leaves room for the filter's overshoot, so the loudest signal is not
+clipped; that costs 3.6 dB. The queue holds 8192 frames and drops the oldest.
+
+The filter that programs switch with the power LED is second order, 3090 Hz with a Q of
+0.66: nominal values, not measured on an Amiga. The manual gives a response that falls
+gradually from about 4 kHz, with little to be heard above 7 kHz.

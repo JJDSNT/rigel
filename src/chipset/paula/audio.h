@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+#include "paula/audio_stream.h"
 #include "rigel/rigel_config.h"
 #include "rigel/rigel_types.h"
 
@@ -63,9 +64,10 @@ typedef struct audio_state {
     rigel_u16 dmacon;
     rigel_u16 adkcon;
     rigel_audio_irq_sink_t irq;
+    rigel_audio_stream_t stream;
 } audio_state_t;
 
-/* Reset keeps the interrupt sink. */
+/* Reset keeps the interrupt sink and the stream's configuration. */
 void audio_reset(audio_state_t *audio);
 void audio_set_irq_sink(audio_state_t *audio, rigel_audio_irq_sink_t sink);
 
