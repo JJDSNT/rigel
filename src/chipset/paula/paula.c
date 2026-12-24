@@ -63,6 +63,10 @@ void paula_write_reg(RigelContext *ctx, rigel_u32 addr, rigel_u16 value)
         return;
     }
 
+    /* The channels must have seen everything before this write: they look at
+     * INTREQ, and the Copper writes in the middle of a step. */
+    rigel_audio_domain_sync(&ctx->chipset.paula.audio);
+
     if (rigel_input_domain_owns_reg(addr)) {
         rigel_input_domain_write_reg(&ctx->chipset.paula.input, addr, value);
         rigel_context_write_reg(ctx, addr, value);
@@ -84,6 +88,7 @@ void paula_write_reg(RigelContext *ctx, rigel_u32 addr, rigel_u16 value)
             break;
         case RIGEL_REG_ADKCON:
             rigel_context_write_reg(ctx, addr, ctx->chipset.paula.disk.adkcon);
+            audio_set_adkcon(&ctx->chipset.paula.audio, ctx->chipset.paula.disk.adkcon);
             break;
         default:
             rigel_context_write_reg(ctx, addr, value);

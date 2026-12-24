@@ -174,6 +174,7 @@ if(RIGEL_BUILD_TESTS)
         test_rtc
         test_serial
         test_audio
+        test_audio_dma
         test_input
         test_denise
         test_video_modes

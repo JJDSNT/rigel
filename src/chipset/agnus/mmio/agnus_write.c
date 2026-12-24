@@ -46,6 +46,11 @@ void rigel_agnus_mmio_write_impl(RigelContext *ctx, rigel_u32 addr, rigel_u16 va
             addr,
             rigel_dma_domain_read_dmacon(&ctx->chipset.agnus.dma)
         );
+        /* A channel must not miss a pulse shorter than a step. */
+        rigel_paula_set_dmacon(
+            &ctx->chipset.paula,
+            rigel_dma_domain_read_dmacon(&ctx->chipset.agnus.dma)
+        );
         agnus_slot_scheduler_invalidate(
             &ctx->chipset.agnus.scheduler,
             rigel_dma_domain_read_dmacon(&ctx->chipset.agnus.dma)

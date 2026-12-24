@@ -40,7 +40,8 @@ are actively driven by the chipset:
 - **BLIT** — fired by the blitter when it finishes an operation
 - **COPER** — fired by copper when a WAIT/SKIP triggers the IRQ path
 - **VERTB** — fired at the start of vertical blank
-- **AUD0–3** — fired by each audio channel when its DMA buffer is exhausted
+- **AUD0–3** — raised when a channel starts a block, when the last word of a block starts,
+  and for each word the processor writes with DMA off (see `paula_audio.md`)
 
 ## Host integration
 

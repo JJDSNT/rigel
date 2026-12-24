@@ -877,6 +877,15 @@ void agnus_slot_scheduler_step(agnus_slot_scheduler_t *sched, RigelContext *ctx,
         }
     }
 
+    /* Agnus serves a latched audio request whatever DMACON says by now. */
+    if (ctx != NULL && hpos >= AGNUS_HPOS_AUDIO_0 && hpos <= AGNUS_HPOS_AUDIO_3 &&
+        ((hpos - AGNUS_HPOS_AUDIO_0) & 1u) == 0u && owner != AGNUS_SLOT_DISK) {
+        unsigned channel = (hpos - AGNUS_HPOS_AUDIO_0) / 2u;
+
+        if (audio_dma_wants_slot(&ctx->chipset.paula.audio, (int)channel))
+            owner = (agnus_slot_owner_t)(AGNUS_SLOT_AUDIO_0 + channel);
+    }
+
     /* Dynamic slot overrides:
      *   Blitter steals FREE slots when active; also CPU slots when nasty.
      *   Copper steals FREE slots only when blitter is not competing. */
@@ -889,6 +898,8 @@ void agnus_slot_scheduler_step(agnus_slot_scheduler_t *sched, RigelContext *ctx,
     }
 
     dispatch_slot(owner, ctx, hpos);
+    if (ctx)
+        audio_elapse_cck(&ctx->chipset.paula.audio);
 
     /* Advance beam by one CCK (beam is the canonical position; scheduler follows) */
     if (beam) {
@@ -898,6 +909,8 @@ void agnus_slot_scheduler_step(agnus_slot_scheduler_t *sched, RigelContext *ctx,
             rigel_denise_step(&ctx->chipset.denise, beam, 1u);
         if (beam->hpos == 0) {
             sched->table_dirty = true;  /* new line: VBL status may change */
+            if (ctx)
+                audio_dma_line_start(&ctx->chipset.paula.audio);
             sched->fetch_plane_index = 0;
             /* Apply BPL1MOD/BPL2MOD only after a line that actually fetched
              * bitplane DMA. Lines before DIWSTRT must not consume modulo. */

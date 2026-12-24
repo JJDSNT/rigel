@@ -197,6 +197,7 @@ void rigel_chipset_wire(RigelContext *ctx)
     rigel_paula_set_disk_memory_if(&ctx->chipset.paula, rigel_context_chip_ram(ctx));
     rigel_paula_set_disk_irq_sink(&ctx->chipset.paula, rigel_paula_disk_irq_sink(ctx));
     rigel_paula_set_serial_irq_sink(&ctx->chipset.paula, rigel_paula_serial_irq_sink(ctx));
+    rigel_paula_set_audio_irq_sink(&ctx->chipset.paula, rigel_paula_audio_irq_sink(ctx));
 
     if (ctx->config.serial.tx_instant) {
         rigel_serial_set_tx_instant(ctx, true);

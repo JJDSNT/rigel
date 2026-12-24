@@ -40,9 +40,9 @@ void rigel_audio_domain_set_dmacon(audio_state_t *audio, rigel_u16 dmacon)
     audio_set_dmacon(audio, dmacon);
 }
 
-void rigel_audio_domain_step(audio_state_t *audio, rigel_u32 cycles)
+void rigel_audio_domain_sync(audio_state_t *audio)
 {
-    audio_step(audio, cycles);
+    audio_sync(audio);
 }
 
 void rigel_audio_domain_step_slot(RigelContext *ctx, int channel)
