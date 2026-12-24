@@ -38,6 +38,6 @@ See `AI_context/ks31_support.md` for the full analysis and code sketches.
 | 2 | ROM mirror at `$FC0000` missing | critical — CPU reset vector unreachable |
 | 3 | Chip RAM overlay via CIA-A PRA not implemented | critical — exception vectors wrong |
 | 4 | `harness_load_rom_file()` not implemented | needed for real ROM testing |
-| 5 | CIA-B keyboard ACK (SPMODE toggle) unverified | KS may stall waiting for ACK |
+| 5 | CIA-A keyboard acknowledge (SPMODE pulse): implemented, `tests/test_keyboard.c` | Typing in Kickstart still to be tried |
 | 6 | Bus stall / chip RAM arbitration (`cpu_would_stall`) | timing only, not a blocker |
 | 7 | Slow RAM at `$C00000` not mapped | minor — KS boots without it |

@@ -20,7 +20,7 @@ rigel_u8 rigel_cia_read(RigelContext *ctx, rigel_u32 cia_id, rigel_u8 reg);
 void     rigel_cia_write(RigelContext *ctx, rigel_u32 cia_id, rigel_u8 reg, rigel_u8 value);
 
 /* rigel_keyboard.h */
-void rigel_keyboard_inject(RigelContext *ctx, rigel_u8 amiga_keycode, bool pressed);
+bool rigel_keyboard_inject(RigelContext *ctx, rigel_u8 amiga_keycode, bool pressed);
 ```
 
 **Notas de integração CIA:**
@@ -38,6 +38,9 @@ void rigel_keyboard_inject(RigelContext *ctx, rigel_u8 amiga_keycode, bool press
 void rigel_serial_receive_byte(RigelContext *ctx, rigel_u8 byte);
 bool rigel_serial_tx_available(const RigelContext *ctx);
 bool rigel_serial_pop_tx_byte(RigelContext *ctx, rigel_u8 *byte_out);
+rigel_u32 rigel_serial_read_tx(RigelContext *ctx, rigel_serial_word_t *out, rigel_u32 max_words);
+rigel_u32 rigel_serial_tx_lost(const RigelContext *ctx);
+rigel_u32 rigel_serial_write_rx(RigelContext *ctx, const rigel_u16 *words, rigel_u32 count);
 ```
 
 TX FIFO de 16 bytes. IRQ RBF (recepção) e TBE (transmissão vazia) já funcionam.
@@ -193,9 +196,9 @@ sem race condition dentro do mesmo `rigel_step`.
 | Bitplane DMA | ✅ | ✅ | — | `rigel_get_frame` | planar→chunky feito; BPL1MOD/BPL2MOD aplicados fim-de-linha |
 | Audio | ✅ | ✅ | ✅ | `rigel_audio_set_rate`, `rigel_audio_read`, `rigel_get_audio_sample` | Stream no relógio emulado; AUDIO_READY por período; deadline `audio_cycles_to_next_event` wired |
 | Disk / floppy | ✅ | ✅ | ✅ | insert/eject/status | DF0-3 CIA-B PRB wired ✅; deadline `disk_cycles_to_next_event` wired |
-| Serial | ✅ | ✅ | ✅ | ✅ `rigel_serial_*` | TX FIFO 16 bytes, RBF+TBE IRQ |
+| Serial | ✅ | ✅ | ✅ | ✅ `rigel_serial_*` | 1024 palavras TX com tempo e contagem de perdas, 256 RX no ritmo de SERPER; sem UARTBRK |
 | Input (joy/pot/mouse) | ✅ | ✅ | — | ✅ | joydat, fire(CIA-A), pot buttons |
-| Teclado | ✅ via CIA-B SDR | ✅ | ✅ EXTER | `rigel_keyboard_inject` | ✅ |
+| Teclado | ✅ via CIA-A SDR | ✅ | ✅ PORTS | `rigel_keyboard_inject` | ✅ fila, pulso SPMODE, 143 ms e $F9; sem códigos de partida |
 | CIA-A / CIA-B | ✅ | ✅ step+MMIO | ✅ PORTS/EXTER | `rigel_cia_read/write` | CIA-B TOD recebe `/INDEX` sintético |
 | RTC | ✅ | ✅ | — | ✅ | config + pós-init |
 | Sprites | ✅ DMA | ✅ SPRxPOS/CTL/DATA/DATB | — | via Denise | overlay+BPLCON2 priority ✅; attached 4bpp ✅; CLXDAT/CLXCON ✅ |
