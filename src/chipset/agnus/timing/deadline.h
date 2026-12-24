@@ -39,6 +39,9 @@ typedef struct agnus_deadlines {
      * Source: disk_cycles_to_next_event() — countdown field when in countdown phase. */
     rigel_u32 disk;
 
+    /* Serial: cycles until a word has been sent or received, which raises TBE or RBF. */
+    rigel_u32 serial;
+
     /* Slot scheduler: cycles until the next non-CPU/non-FREE DMA slot. */
     rigel_u32 slot;
 } agnus_deadlines_t;

@@ -174,6 +174,7 @@ if(RIGEL_BUILD_TESTS)
         test_paula
         test_rtc
         test_serial
+        test_serial_stream
         test_audio
         test_audio_dma
         test_audio_stream

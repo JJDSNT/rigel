@@ -113,6 +113,11 @@ void paula_write_reg(RigelContext *ctx, rigel_u32 addr, rigel_u16 value)
 
     if (rigel_interrupt_domain_owns_reg(addr)) {
         rigel_interrupt_domain_write_reg(&ctx->chipset.paula.interrupts, addr, value);
+        /* RBF and OVRUN in SERDATR are cleared here, not by reading the data. */
+        if (addr == RIGEL_REG_INTREQ && (value & RIGEL_PAULA_INT_SETCLR) == 0u &&
+            (value & RIGEL_PAULA_SERIAL_INTREQ_RBF) != 0u) {
+            serial_clear_rbf(&ctx->chipset.paula.serial);
+        }
         rigel_context_write_reg(
             ctx,
             addr,

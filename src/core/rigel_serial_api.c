@@ -30,6 +30,29 @@ bool rigel_serial_pop_tx_byte(RigelContext *ctx, rigel_u8 *byte_out)
     return serial_pop_tx_byte(&ctx->chipset.paula.serial, byte_out);
 }
 
+rigel_u32 rigel_serial_read_tx(RigelContext *ctx, rigel_serial_word_t *out, rigel_u32 max_words)
+{
+    if (ctx == NULL || out == NULL) {
+        return 0;
+    }
+
+    return serial_read_tx(&ctx->chipset.paula.serial, out, max_words);
+}
+
+rigel_u32 rigel_serial_tx_lost(const RigelContext *ctx)
+{
+    return ctx != NULL ? ctx->chipset.paula.serial.tx_lost : 0u;
+}
+
+rigel_u32 rigel_serial_write_rx(RigelContext *ctx, const rigel_u16 *words, rigel_u32 count)
+{
+    if (ctx == NULL || words == NULL) {
+        return 0;
+    }
+
+    return serial_write_rx(&ctx->chipset.paula.serial, words, count);
+}
+
 void rigel_serial_set_tx_instant(RigelContext *ctx, bool enabled)
 {
     if (ctx == NULL) {

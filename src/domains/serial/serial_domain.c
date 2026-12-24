@@ -18,9 +18,7 @@ void rigel_serial_domain_step(serial_state_t *serial, rigel_u32 cycles)
 rigel_u16 rigel_serial_domain_read_reg(serial_state_t *serial, rigel_u32 addr)
 {
     if (addr == RIGEL_REG_SERDATR) {
-        rigel_u16 value = serial_read_serdatr(serial);
-        serial_clear_rbf(serial);
-        return value;
+        return serial_read_serdatr(serial);
     }
 
     return 0;

@@ -346,6 +346,7 @@ static rigel_cycle_t rigel_get_deadline(const RigelContext *ctx,
 
     d.audio = audio_cycles_to_next_event(&ctx->chipset.paula.audio);
     d.disk  = disk_cycles_to_next_event(&ctx->chipset.paula.disk);
+    d.serial = serial_cycles_to_next_event(&ctx->chipset.paula.serial);
     if (include_internal_slot) {
         d.slot = agnus_slot_scheduler_next_event(
             &ctx->chipset.agnus.scheduler,
@@ -478,6 +479,7 @@ bool rigel_load_state(RigelContext *ctx, const void *buffer, size_t buffer_size)
 
     (void)memcpy(&snapshot, buffer, sizeof(snapshot));
     ctx->chipset.cycles = snapshot.cycles;
+    ctx->chipset.paula.serial.time = snapshot.cycles;
     rigel_paula_interrupts_write_intena(&ctx->chipset.paula.interrupts, RIGEL_PAULA_INT_SETCLR | snapshot.intena);
     rigel_paula_interrupts_write_intreq(&ctx->chipset.paula.interrupts, RIGEL_PAULA_INT_SETCLR | snapshot.intreq);
     rigel_context_write_reg(ctx, 0x009a, rigel_paula_interrupts_read_intena(&ctx->chipset.paula.interrupts));
