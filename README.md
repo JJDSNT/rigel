@@ -186,3 +186,14 @@ See `docs/` for detailed documentation:
 - `video_output.md` — video pipeline, frame struct, pixel formats, dirty tracking
 - `irq_model.md` — interrupt sources, INTREQ/INTENA, host delivery
 - `memory_map.md` — custom register offsets
+
+## License
+
+Rigel's original code and documentation are licensed under the [MIT License](LICENSE).
+
+Third-party projects and materials included in, referenced by, or fetched through
+this repository (including dependencies, submodules, external code, documentation,
+and assets) retain their respective licenses and copyright notices. The MIT
+license for Rigel does not relicense those materials or override their original
+license terms. Refer to the applicable upstream licenses and notices for each
+third-party component.
