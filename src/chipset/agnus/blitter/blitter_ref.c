@@ -139,10 +139,11 @@ static uint16_t blitter_fill_word(
             uint8_t bit = (uint8_t)((d >> i) & 1u);
 
             if (inclusive) {
+                /* The edges belong to the filled span, the one that ends it too. */
+                if (c || bit)
+                    result |= (uint16_t)(1u << i);
                 if (bit)
                     c ^= 1u;
-                if (c)
-                    result |= (uint16_t)(1u << i);
             } else {
                 if ((c ^ bit) != 0)
                     result |= (uint16_t)(1u << i);
@@ -155,10 +156,11 @@ static uint16_t blitter_fill_word(
             uint8_t bit = (uint8_t)((d >> i) & 1u);
 
             if (inclusive) {
+                /* The edges belong to the filled span, the one that ends it too. */
+                if (c || bit)
+                    result |= (uint16_t)(1u << i);
                 if (bit)
                     c ^= 1u;
-                if (c)
-                    result |= (uint16_t)(1u << i);
             } else {
                 if ((c ^ bit) != 0)
                     result |= (uint16_t)(1u << i);
