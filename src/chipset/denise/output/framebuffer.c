@@ -73,6 +73,33 @@ static void copy_visible_line_to_target(const RigelDenise *denise)
     }
 }
 
+/* The finished line, into the raster with its borders. */
+static void store_raster_line(rigel_denise_output_state_t *output)
+{
+    rigel_u16 y = output->beam_vpos;
+    rigel_u32 *dst;
+    rigel_u32 x;
+
+    if (y < RIGEL_DENISE_RASTER_FIRST_LINE ||
+        y >= RIGEL_DENISE_RASTER_FIRST_LINE + RIGEL_DENISE_RASTER_LINES) {
+        return;
+    }
+
+    dst = output->raster_rgba[1u ^ output->front_idx][y - RIGEL_DENISE_RASTER_FIRST_LINE];
+    if (output->line_hires) {
+        (void)memcpy(dst,
+                     &output->scanline_rgba[RIGEL_DENISE_RASTER_FIRST_LORES * 2u],
+                     RIGEL_DENISE_RASTER_WIDTH * sizeof(rigel_u32));
+        return;
+    }
+    for (x = 0u; x < RIGEL_DENISE_RASTER_WIDTH / 2u; ++x) {
+        rigel_u32 pixel = output->scanline_rgba[RIGEL_DENISE_RASTER_FIRST_LORES + x];
+
+        dst[x * 2u] = pixel;
+        dst[x * 2u + 1u] = pixel;
+    }
+}
+
 void rigel_denise_framebuffer_reset(rigel_denise_output_state_t *output)
 {
     if (output == NULL) {
@@ -90,6 +117,11 @@ void rigel_denise_framebuffer_reset(rigel_denise_output_state_t *output)
     (void)memset(output->scanline_rgb565, 0, sizeof(output->scanline_rgb565));
     (void)memset(output->frame_rgba, 0, sizeof(output->frame_rgba));
     (void)memset(output->frame_rgb565, 0, sizeof(output->frame_rgb565));
+    (void)memset(output->raster_rgba, 0, sizeof(output->raster_rgba));
+    output->raster_lines = RIGEL_DENISE_RASTER_LINES;
+    output->vdiw_open = false;
+    output->line_in_window = false;
+    output->line_hires = false;
     output->front_idx = 0;
     (void)memset(output->plane_words, 0, sizeof(output->plane_words));
     output->plane_word_count = 0;
@@ -168,6 +200,7 @@ void rigel_denise_framebuffer_sync_from_beam(RigelDenise *denise, const beam_sta
                          output->scanline_rgb565,
                          sizeof(output->scanline_rgb565));
             copy_visible_line_to_target(denise);
+            store_raster_line(output);
         }
         (void)memset(output->plane_words, 0, sizeof(output->plane_words));
         output->plane_word_count = 0;
@@ -200,6 +233,13 @@ void rigel_denise_framebuffer_sync_from_beam(RigelDenise *denise, const beam_sta
     output->frame_dirty = frame_changed;
     output->visible_scanline = beam_in_visible_area(beam);
     output->scanline_width = denise->video.width;
+    {
+        rigel_u16 lines = beam->frame_lines > RIGEL_DENISE_MAX_LINES
+            ? (rigel_u16)RIGEL_DENISE_MAX_LINES : beam->frame_lines;
+
+        output->raster_lines = lines > RIGEL_DENISE_RASTER_FIRST_LINE
+            ? (rigel_u16)(lines - RIGEL_DENISE_RASTER_FIRST_LINE) : 0u;
+    }
 
     if (output->visible_scanline) {
         output->current_scanline = (rigel_u16)(beam->vpos - beam->visible_y_start);

@@ -141,3 +141,44 @@ void rigel_denise_display_window_update(RigelDenise *denise)
     denise->video.width  = width;
     denise->video.height = height;
 }
+
+rigel_denise_window_t rigel_denise_display_window_now(const RigelDenise *denise)
+{
+    rigel_denise_window_t window;
+
+    window.hstart = (rigel_u16)(denise->regs.diwstrt & 0x00FFu);
+    window.vstart = (rigel_u16)((denise->regs.diwstrt >> 8) & 0x00FFu);
+    window.hstop  = (rigel_u16)(denise->regs.diwstop & 0x00FFu);
+    window.vstop  = (rigel_u16)((denise->regs.diwstop >> 8) & 0x00FFu);
+
+    if (denise->chip_rev == AGNUS_REV_ECS && denise->regs.diwhigh_written) {
+        window.hstart |= (rigel_u16)(((denise->regs.diwhigh >> 5) & 0x1u) << 8);
+        window.vstart |= (rigel_u16)((denise->regs.diwhigh & 0x7u) << 8);
+        window.hstop  |= (rigel_u16)(((denise->regs.diwhigh >> 13) & 0x1u) << 8);
+        window.vstop  |= (rigel_u16)(((denise->regs.diwhigh >> 8) & 0x7u) << 8);
+    } else {
+        /* The original chips have eight bits for each. The window always starts
+         * in the first 256 positions and stops in the right half of the line;
+         * the ninth bit of the last line is the opposite of the eighth, so
+         * $2C is line 300 and $F4 is line 244. */
+        window.hstop |= 0x0100u;
+        if ((window.vstop & 0x0080u) == 0u)
+            window.vstop |= 0x0100u;
+    }
+    return window;
+}
+
+bool rigel_denise_display_window_line(RigelDenise *denise, rigel_u16 y)
+{
+    rigel_denise_window_t window = rigel_denise_display_window_now(denise);
+
+    /* Every frame starts outside. A line that is never reached, such as 320,
+     * leaves the window open to the end of the frame. */
+    if (y == 0u)
+        denise->output.vdiw_open = false;
+    if (y == window.vstart)
+        denise->output.vdiw_open = true;
+    if (y == window.vstop)
+        denise->output.vdiw_open = false;
+    return denise->output.vdiw_open;
+}

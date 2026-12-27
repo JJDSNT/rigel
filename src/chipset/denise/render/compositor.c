@@ -9,6 +9,7 @@
 #include "denise/render/ham.h"
 #include "denise/sprites/collisions.h"
 #include "denise/sprites/sprites.h"
+#include "denise/video/display_window.h"
 #include "debug/log.h"
 #include "rigel/rigel_denise_types.h"
 #include "simd/rigel_simd.h"
@@ -48,6 +49,7 @@ static void clear_scanline_to_border(RigelDenise *denise)
     rigel_simd_fill_u32(output->scanline_rgba, denise->palette.rgb32[0], scanline_count);
     rigel_simd_fill_u16(output->scanline_rgb565, denise->palette.rgb565[0], scanline_count);
     output->scanline_dirty = true;
+    output->line_hires = false;
     if (y < RIGEL_DENISE_MAX_LINES) {
         output->pending_dirty[y / 64u] |= (rigel_u64)1u << (y % 64u);
     }
@@ -88,8 +90,11 @@ static void compose_line(RigelDenise *denise)
     unsigned hscale = is_hires ? 2u : 1u;
     unsigned sprite_hscale = (denise->video.width > 512u || is_hires) ? 2u : 1u;
     unsigned ddf0 = ((unsigned)output->ddfstrt_lores + pipeline_lead) * hscale;
-    rigel_u16 x_start = denise->video.visible_x_start;
-    rigel_u16 x_stop  = denise->video.visible_x_stop;   /* exclusive */
+    /* The window of this line, as the registers have it now that the line is
+     * over: a program may move it from one line to the next. */
+    rigel_denise_window_t window = rigel_denise_display_window_now(denise);
+    rigel_u16 x_start = (rigel_u16)(window.hstart * hscale);
+    rigel_u16 x_stop  = (rigel_u16)(window.hstop * hscale);     /* exclusive */
 #if RIGEL_ENABLE_STDLIB_ENV
     unsigned display_words = (denise->video.width + 15u) / 16u;
 #endif
@@ -199,9 +204,10 @@ static void compose_line(RigelDenise *denise)
 #endif
 
     scanline_count = RIGEL_DENISE_MAX_SCANLINE_PIXELS;
+    output->line_hires = is_hires;
 
-    /* Initialise the full raster line.  Sprites are visible in the border, so
-     * pixels outside the DIW must still start from COLOR00 and transparent PF
+    /* Initialise the full raster line.  Outside the DIW there is only the
+     * border, so those pixels must still start from COLOR00 and transparent PF
      * state instead of retaining the previous composed line. */
     rigel_simd_fill_u32(output->scanline_rgba, palette[0], scanline_count);
     rigel_simd_fill_u16(output->scanline_rgb565, palette565[0], scanline_count);
@@ -212,7 +218,8 @@ static void compose_line(RigelDenise *denise)
     rigel_simd_zero_u8(pf_active, scanline_count);
     rigel_simd_zero_u8(spr_active, scanline_count);
 
-    if (output->visible_scanline && depth > 0 && depth <= 6 && output->plane_word_count > 0) {
+    if (output->visible_scanline && output->line_in_window &&
+        depth > 0 && depth <= 6 && output->plane_word_count > 0) {
         if (is_ham) {
             /* HAM6: each pixel depends on the previous; state advances even
              * for pixels outside the visible window (scroll, right clip). */
@@ -376,6 +383,9 @@ static void compose_line(RigelDenise *denise)
     {
         unsigned spr;
         rigel_u16 y = output->beam_vpos;
+        /* The window gates sprites as it gates the planes: outside it there is
+         * only the border. Letting them through (BRDSPRT) belongs to AGA,
+         * which is not modelled here. */
         for (spr = DENISE_SPRITE_COUNT; spr-- > 0; ) {
             const denise_sprite_t *sp = &denise->sprites.sp[spr];
             unsigned pair = spr / 2u;
@@ -403,6 +413,8 @@ static void compose_line(RigelDenise *denise)
                 unsigned repeat;
                 uint8_t pix;
                 rigel_u32 color;
+                if (!output->line_in_window || amiga_x < window.hstart || amiga_x >= window.hstop)
+                    continue;
                 if (attached_even) {
                     pix = denise_sprite_attached_pixel(&denise->sprites, spr, amiga_x);
                     if (pix == 0) continue;
@@ -510,6 +522,11 @@ void rigel_denise_compositor_tick(RigelDenise *denise, const beam_state_t *beam,
     line_changed = (denise->output.beam_vpos != beam->vpos) ||
                    (denise->output.frame_counter != beam->frame_count);
     was_visible = denise->output.visible_scanline;
+
+    if (line_changed) {
+        denise->output.line_in_window =
+            rigel_denise_display_window_line(denise, denise->output.beam_vpos);
+    }
 
     if (line_changed && was_visible) {
         compose_line(denise);
