@@ -190,6 +190,7 @@ if(RIGEL_BUILD_TESTS)
         test_blitter
         test_blitter_dma
         test_blitter_channel_cost
+        test_blitter_line_first_pixel
         test_copper
     )
 
