@@ -191,6 +191,7 @@ if(RIGEL_BUILD_TESTS)
         test_blitter_dma
         test_blitter_channel_cost
         test_copper
+        test_copper_blitter_priority
     )
 
     foreach(test_name IN LISTS RIGEL_TESTS)

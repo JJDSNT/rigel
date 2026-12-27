@@ -887,14 +887,15 @@ void agnus_slot_scheduler_step(agnus_slot_scheduler_t *sched, RigelContext *ctx,
     }
 
     /* Dynamic slot overrides:
-     *   Blitter steals FREE slots when active; also CPU slots when nasty.
-     *   Copper steals FREE slots only when blitter is not competing. */
-    if (sched->blitter_active) {
+     *   The copper comes before the blitter: a fetch that is ready takes the
+     *   FREE slot even during a blit, which only loses that one clock.
+     *   The blitter takes the other FREE slots; also CPU slots when nasty. */
+    if (sched->copper_request && owner == AGNUS_SLOT_FREE) {
+        owner = AGNUS_SLOT_COPPER;
+    } else if (sched->blitter_active) {
         if (owner == AGNUS_SLOT_FREE ||
             (sched->blitter_nasty && owner == AGNUS_SLOT_CPU))
             owner = AGNUS_SLOT_BLITTER;
-    } else if (sched->copper_request && owner == AGNUS_SLOT_FREE) {
-        owner = AGNUS_SLOT_COPPER;
     }
 
     dispatch_slot(owner, ctx, hpos);
@@ -990,11 +991,11 @@ agnus_slot_owner_t agnus_slot_scheduler_current_owner(const agnus_slot_scheduler
 
     o = sched->table[sched->hpos];
 
-    if (sched->blitter_active) {
+    if (sched->copper_request && o == AGNUS_SLOT_FREE) {
+        return AGNUS_SLOT_COPPER;
+    } else if (sched->blitter_active) {
         if (o == AGNUS_SLOT_FREE || (sched->blitter_nasty && o == AGNUS_SLOT_CPU))
             return AGNUS_SLOT_BLITTER;
-    } else if (sched->copper_request && o == AGNUS_SLOT_FREE) {
-        return AGNUS_SLOT_COPPER;
     }
 
     return o;
@@ -1017,12 +1018,12 @@ rigel_u32 agnus_slot_scheduler_cpu_resume_in(
     for (h = (rigel_u16)(sched->hpos + 1u); h < line_clocks; h++) {
         agnus_slot_owner_t o = sched->table[h];
 
-        if (sched->blitter_active) {
+        if (sched->copper_request && o == AGNUS_SLOT_FREE) {
+            o = AGNUS_SLOT_COPPER;
+        } else if (sched->blitter_active) {
             if (o == AGNUS_SLOT_FREE ||
                 (sched->blitter_nasty && o == AGNUS_SLOT_CPU))
                 o = AGNUS_SLOT_BLITTER;
-        } else if (sched->copper_request && o == AGNUS_SLOT_FREE) {
-            o = AGNUS_SLOT_COPPER;
         }
 
         if (o == AGNUS_SLOT_CPU || o == AGNUS_SLOT_FREE)
