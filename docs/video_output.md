@@ -77,7 +77,9 @@ written, the ninth bit of the last line is the opposite of the eighth, so `$2C`
 is line 300 and `$F4` is line 244; a stop the beam never reaches leaves the
 window open to the end of the frame. The horizontal part is taken once per
 line, from the registers as they are when the line ends. Outside the window
-the planes are not drawn: there is only the border.
+the planes are not drawn: there is only the border. Sprites are gated the same
+way; letting them into the border (BRDSPRT) belongs to AGA, which Rigel does
+not model.
 
 ### Per-scanline — `rigel_denise_get_current_scanline`
 

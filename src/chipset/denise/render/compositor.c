@@ -206,8 +206,8 @@ static void compose_line(RigelDenise *denise)
     scanline_count = RIGEL_DENISE_MAX_SCANLINE_PIXELS;
     output->line_hires = is_hires;
 
-    /* Initialise the full raster line.  Sprites are visible in the border, so
-     * pixels outside the DIW must still start from COLOR00 and transparent PF
+    /* Initialise the full raster line.  Outside the DIW there is only the
+     * border, so those pixels must still start from COLOR00 and transparent PF
      * state instead of retaining the previous composed line. */
     rigel_simd_fill_u32(output->scanline_rgba, palette[0], scanline_count);
     rigel_simd_fill_u16(output->scanline_rgb565, palette565[0], scanline_count);
@@ -383,6 +383,9 @@ static void compose_line(RigelDenise *denise)
     {
         unsigned spr;
         rigel_u16 y = output->beam_vpos;
+        /* The window gates sprites as it gates the planes: outside it there is
+         * only the border. Letting them through (BRDSPRT) belongs to AGA,
+         * which is not modelled here. */
         for (spr = DENISE_SPRITE_COUNT; spr-- > 0; ) {
             const denise_sprite_t *sp = &denise->sprites.sp[spr];
             unsigned pair = spr / 2u;
@@ -410,6 +413,8 @@ static void compose_line(RigelDenise *denise)
                 unsigned repeat;
                 uint8_t pix;
                 rigel_u32 color;
+                if (!output->line_in_window || amiga_x < window.hstart || amiga_x >= window.hstop)
+                    continue;
                 if (attached_even) {
                     pix = denise_sprite_attached_pixel(&denise->sprites, spr, amiga_x);
                     if (pix == 0) continue;

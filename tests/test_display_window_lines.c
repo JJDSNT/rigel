@@ -9,6 +9,8 @@
  *
  * Each case below is what a real program writes, frame after frame. The one
  * bitplane reads all ones, so inside the window every pixel is colour 1.
+ * The last case has no plane at all, and three sprites: the window gates them
+ * as it gates the planes.
  */
 #include "agnus/mmio/agnus_regs.h"
 #include "rigel/rigel.h"
@@ -17,6 +19,13 @@
 
 #define COLOR00 0x180u
 #define COLOR01 0x182u
+#define COLOR17 0x1a2u
+#define COLOR21 0x1aau
+#define COLOR25 0x1b2u
+#define SPRPOS(n)  (0x140u + 8u * (n))
+#define SPRCTL(n)  (0x142u + 8u * (n))
+#define SPRDATA(n) (0x144u + 8u * (n))
+#define SPRDATB(n) (0x146u + 8u * (n))
 
 struct machine {
     RigelContext *ctx;
@@ -199,6 +208,35 @@ static int start_written_while_open(struct machine *m)
     return check(m, "the first line written again while the window is open", points, COUNT(points));
 }
 
+/* Sixteen pixels of sprite on lines first to last, from column on. */
+#define SPRITE(n, first, last, column) \
+    { 0u, SPRPOS(n), (rigel_u16)((((first) & 0xffu) << 8) | ((column) >> 1)) }, \
+    { 0u, SPRCTL(n), (rigel_u16)(((((last) + 1u) & 0xffu) << 8) | ((((first) >> 8) & 1u) << 2) | \
+                                 (((((last) + 1u) >> 8) & 1u) << 1) | ((column) & 1u)) }, \
+    { 0u, SPRDATB(n), 0x0000u }, \
+    { 0u, SPRDATA(n), 0xffffu }
+
+/* One sprite inside the window, one to its left, one below it: only the
+ * first can be seen. */
+static int sprites_outside(struct machine *m)
+{
+    static const struct write writes[] = {
+        {   0u, AGNUS_DIWSTRT, 0x2c81u }, { 0u, AGNUS_DIWSTOP, 0xf4c1u },
+        {   0u, AGNUS_BPLCON0, 0x0200u },
+        SPRITE(0u, 100u, 109u, 0x100u),
+        SPRITE(2u, 120u, 129u, 0x068u),
+        SPRITE(4u, 250u, 259u, 0x100u),
+    };
+    static const struct point points[] = {
+        { 105u, 0x104u, 1 }, {  99u, 0x104u, 0 }, { 105u, 0x0f0u, 0 },
+        { 125u, 0x06cu, 0 }, { 125u, 0x090u, 0 },
+        { 255u, 0x104u, 0 },
+    };
+
+    play(m, writes, COUNT(writes));
+    return check(m, "sprites outside the window", points, COUNT(points));
+}
+
 int main(void)
 {
     static struct machine m;
@@ -218,12 +256,16 @@ int main(void)
     rigel_custom_write16(m.ctx, AGNUS_DDFSTOP, 0x00d8u);
     rigel_custom_write16(m.ctx, COLOR00, 0x0008u);
     rigel_custom_write16(m.ctx, COLOR01, 0x0fffu);
+    rigel_custom_write16(m.ctx, COLOR17, 0x0f00u);
+    rigel_custom_write16(m.ctx, COLOR21, 0x0f00u);
+    rigel_custom_write16(m.ctx, COLOR25, 0x0f00u);
     rigel_custom_write16(m.ctx, AGNUS_DMACON, 0x8000u | 0x0200u | 0x0100u);
 
     failed |= eight_lines(&m);
     failed |= three_bands(&m);
     failed |= second_window_below(&m);
     failed |= start_written_while_open(&m);
+    failed |= sprites_outside(&m);
 
     rigel_destroy(m.ctx);
     return failed;
