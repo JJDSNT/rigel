@@ -178,8 +178,12 @@ void blitter_line_step(BlitterState *b, BlitterMemory mem, BlitterIrqSink irq)
     dval = line_blitter_logic(cmd->minterm, ahold, bhold, cval);
     write_pixel = !cmd->line_single_dot || state->one_dot_count == 0u;
 
+    /* The first pixel is written where BLTDPT points; from the second on the
+     * destination follows the line. A program that fills what it draws points
+     * BLTDPT at a spare word, to keep the first pixel of each edge out of the
+     * picture. */
     if (cmd->use_c && write_pixel)
-        line_chip_write16(&mem, state->cpt, dval);
+        line_chip_write16(&mem, state->step_index == 0u ? cmd->dpt : state->cpt, dval);
 
     if (dval != 0) state->zero = false;
     state->last_ddat = dval;

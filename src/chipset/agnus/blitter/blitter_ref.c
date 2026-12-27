@@ -359,8 +359,9 @@ static bool execute_line_mode(
         dval = blitter_logic(cmd->minterm, ahold, bhold, cval);
         write_pixel = !cmd->line_single_dot || one_dot_count == 0u;
 
+        /* The first pixel goes where BLTDPT points, the rest follow the line. */
         if (cmd->use_c && write_pixel)
-            chip_write16(&mem, cpt, dval);
+            chip_write16(&mem, i == 0u ? cmd->dpt : cpt, dval);
 
         if (dval != 0) {
             zero = false;
