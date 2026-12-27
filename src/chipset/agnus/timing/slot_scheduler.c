@@ -403,6 +403,9 @@ static void dispatch_slot(agnus_slot_owner_t owner,
                     dout->plane_word_count = (rigel_u16)(widx + 1u);
                 if ((rigel_u16)(widx + 1u) > agnus->scheduler.bitplane_words_this_line)
                     agnus->scheduler.bitplane_words_this_line = (rigel_u16)(widx + 1u);
+                if ((rigel_u16)(widx + 1u) > agnus->scheduler.bitplane_plane_words[plane])
+                    agnus->scheduler.bitplane_plane_words[plane] = (rigel_u16)(widx + 1u);
+                agnus->scheduler.bitplane_written_after_fetch[plane] = false;
                 if (
 #if RIGEL_ENABLE_STDLIB_ENV
                     video_probe_match((rigel_u32)(ctx->chipset.denise.output.frame_counter & 0xffffffffu),
@@ -751,6 +754,14 @@ void agnus_slot_scheduler_init(agnus_slot_scheduler_t *sched)
     sched->bitplane_words_this_line = 0;
     sched->bitplane_line_depth = 0;
     sched->bitplane_line_base_valid = false;
+    {
+        unsigned p;
+
+        for (p = 0u; p < BITPLANE_COUNT; ++p) {
+            sched->bitplane_plane_words[p] = 0;
+            sched->bitplane_written_after_fetch[p] = false;
+        }
+    }
     sched->hires             = false;
     sched->vstrt             = AGNUS_VBL_LINE_END + 1u; /* default: allow all non-VBL lines */
 
@@ -951,6 +962,28 @@ void agnus_slot_scheduler_step(agnus_slot_scheduler_t *sched, RigelContext *ctx,
                 }
                 bplpt_apply_modulo(&ctx->chipset.agnus.bplpt,
                                    (unsigned)sched->bitplane_line_depth, bpl1mod, bpl2mod);
+                if (sched->bitplane_line_base_valid) {
+                    unsigned p;
+
+                    /* A pointer written after the last word of its line was
+                     * read has had its modulo already: it is where the next
+                     * line starts, as written. */
+                    for (p = 0u; p < BITPLANE_COUNT; ++p) {
+                        if (sched->bitplane_written_after_fetch[p]) {
+                            ctx->chipset.agnus.bplpt.bplpt[p] =
+                                (sched->bitplane_line_base[p] +
+                                 (rigel_u32)sched->bitplane_plane_words[p] * 2u) & 0x001ffffeu;
+                        }
+                    }
+                }
+            }
+            {
+                unsigned p;
+
+                for (p = 0u; p < BITPLANE_COUNT; ++p) {
+                    sched->bitplane_plane_words[p] = 0;
+                    sched->bitplane_written_after_fetch[p] = false;
+                }
             }
             sched->bitplane_dma_this_line = false;
             sched->bitplane_words_this_line = 0;

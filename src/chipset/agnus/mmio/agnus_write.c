@@ -94,10 +94,28 @@ void rigel_agnus_mmio_write_impl(RigelContext *ctx, rigel_u32 addr, rigel_u16 va
         /* BPL1PTH-BPL6PTL */
         if (addr >= RIGEL_REG_BPL1PTH && addr <= RIGEL_REG_BPL6PTL && (addr & 1u) == 0u) {
             unsigned plane = (unsigned)((addr - RIGEL_REG_BPL1PTH) / 4u);
+            agnus_slot_scheduler_t *sched = &ctx->chipset.agnus.scheduler;
+            bool on_the_way = sched->bitplane_line_base_valid && plane < BITPLANE_COUNT;
+            rigel_u32 done = on_the_way
+                ? (rigel_u32)sched->bitplane_plane_words[plane] * 2u
+                : 0u;
+
+            /* While its line is being fetched the pointer has moved on:
+             * the write lands on where it is now, and the words still to
+             * come are read from the new address. */
+            if (on_the_way) {
+                ctx->chipset.agnus.bplpt.bplpt[plane] =
+                    (sched->bitplane_line_base[plane] + done) & 0x001ffffeu;
+            }
             if ((addr & 2u) == 0u)
                 bplpt_set_hi(&ctx->chipset.agnus.bplpt, plane, value);
             else
                 bplpt_set_lo(&ctx->chipset.agnus.bplpt, plane, value);
+            if (on_the_way) {
+                sched->bitplane_line_base[plane] =
+                    (ctx->chipset.agnus.bplpt.bplpt[plane] - done) & 0x001ffffeu;
+                sched->bitplane_written_after_fetch[plane] = true;
+            }
         }
         /* SPR0PTH-SPR7PTL */
         if (addr >= AGNUS_SPR0PTH && addr <= AGNUS_SPR7PTL && (addr & 1u) == 0u) {
