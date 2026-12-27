@@ -140,6 +140,10 @@ typedef struct agnus_slot_scheduler {
     rigel_u16 bitplane_line_depth;
     rigel_u32 bitplane_line_base[BITPLANE_COUNT];
     bool      bitplane_line_base_valid;
+    /* Words of each plane read so far on this line, and whether its
+     * pointer was written after the last of them. */
+    rigel_u16 bitplane_plane_words[BITPLANE_COUNT];
+    bool      bitplane_written_after_fetch[BITPLANE_COUNT];
 
     /* Hires mode (BPLCON0 bit 15): doubles bitplane fetch rate.
      * Must be kept in sync with BPLCON0 via agnus_slot_scheduler_set_hires(). */
