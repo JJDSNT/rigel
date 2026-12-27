@@ -180,3 +180,25 @@ bool rigel_get_frame(const RigelContext *ctx, rigel_frame_t *frame)
                  sizeof(frame->delta.dirty_lines));
     return true;
 }
+
+bool rigel_get_raster_frame(const RigelContext *ctx, rigel_frame_t *frame)
+{
+    const RigelDenise *denise;
+
+    if (ctx == NULL || frame == NULL) {
+        return false;
+    }
+
+    denise = &ctx->chipset.denise;
+    frame->width       = RIGEL_DENISE_RASTER_WIDTH;
+    frame->height      = denise->output.raster_lines;
+    frame->pitch       = (rigel_u32)(RIGEL_DENISE_RASTER_WIDTH * sizeof(rigel_u32));
+    frame->frame_count = denise->output.frame_counter;
+    frame->format      = RIGEL_PIXEL_RGBA8888;
+    frame->pixels      = &denise->output.raster_rgba[denise->output.front_idx][0][0];
+    frame->flags       = (rigel_frame_flags_t)denise->output.completed_flags;
+    frame->delta.full_redraw = denise->output.completed_full_redraw;
+    (void)memcpy(frame->delta.dirty_lines, denise->output.completed_dirty,
+                 sizeof(frame->delta.dirty_lines));
+    return true;
+}

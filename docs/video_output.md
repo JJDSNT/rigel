@@ -49,6 +49,36 @@ For RGBA8888 it is `1024 * sizeof(uint32_t)`; for RGB565 it is
 Use `rigel_denise_get_video_desc()` to obtain the visible region offsets if
 needed for precise placement.
 
+### Raster frame with its borders — `rigel_get_raster_frame`
+
+```c
+bool rigel_get_raster_frame(const RigelContext *ctx, rigel_frame_t *frame);
+```
+
+The same completed frame as a monitor shows it: always the same lines and
+columns, borders included, whatever the program does with `DIWSTRT`/`DIWSTOP`.
+A host that shows this frame needs no placement arithmetic, and a program that
+moves or reopens the display window during the frame keeps every part of the
+picture where it belongs.
+
+- Always `RIGEL_PIXEL_RGBA8888`, whatever format `rigel_create` was given.
+- Always high resolution pixels: 768 per row, a low resolution line has each
+  pixel twice. Column 0 is low resolution position 96.
+- Row 0 is raster line 26. A PAL frame has 286 rows; `height` is the line
+  count of the frame minus 26.
+- `pitch` is `768 * sizeof(uint32_t)`.
+- `flags` and `delta` are those of `rigel_get_frame`: bit n of `dirty_lines`
+  is raster line n, which is row n - 26 here.
+
+The display window is followed line by line. The vertical part is a flip-flop:
+it opens on the line that equals the start, closes on the line that equals the
+stop, and every frame starts outside. On OCS, and on ECS until `DIWHIGH` is
+written, the ninth bit of the last line is the opposite of the eighth, so `$2C`
+is line 300 and `$F4` is line 244; a stop the beam never reaches leaves the
+window open to the end of the frame. The horizontal part is taken once per
+line, from the registers as they are when the line ends. Outside the window
+the planes are not drawn: there is only the border.
+
 ### Per-scanline — `rigel_denise_get_current_scanline`
 
 ```c

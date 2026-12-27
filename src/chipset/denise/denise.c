@@ -34,6 +34,7 @@ void rigel_denise_reset(RigelDenise *denise)
     denise->regs.diwstrt = 0;
     denise->regs.diwstop = 0;
     denise->regs.diwhigh = 0;
+    denise->regs.diwhigh_written = false;
     denise->debug.frame_counter = 0;
     denise->debug.scanline_counter = 0;
     denise->debug.active_mode_flags = 0;

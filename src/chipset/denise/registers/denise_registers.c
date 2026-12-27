@@ -155,15 +155,18 @@ void rigel_denise_registers_write(RigelDenise *denise, rigel_u32 addr, rigel_u16
         break;
     case RIGEL_REG_DIWSTRT:
         denise->regs.diwstrt = value;
+        denise->regs.diwhigh_written = false;
         rigel_denise_display_window_update(denise);
         break;
     case RIGEL_REG_DIWSTOP:
         denise->regs.diwstop = value;
+        denise->regs.diwhigh_written = false;
         rigel_denise_display_window_update(denise);
         break;
     case RIGEL_REG_DIWHIGH:
         if (denise->chip_rev == AGNUS_REV_ECS) {
             denise->regs.diwhigh = value;
+            denise->regs.diwhigh_written = true;
             rigel_denise_display_window_update(denise);
         }
         break;
