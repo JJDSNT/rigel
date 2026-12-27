@@ -742,6 +742,8 @@ void agnus_slot_scheduler_init(agnus_slot_scheduler_t *sched)
     sched->table_dirty       = true;
     sched->copper_active     = false;
     sched->copper_request    = false;
+    sched->copper_wants      = false;
+    sched->line_clocks       = AGNUS_SLOTS_PER_LINE;
     sched->blitter_nasty     = false;
     sched->blitter_active    = false;
     sched->fetch_plane_index = 0;
@@ -802,6 +804,7 @@ void agnus_slot_scheduler_step(agnus_slot_scheduler_t *sched, RigelContext *ctx,
     agnus_slot_owner_t owner;
     beam_state_t *beam = ctx ? &ctx->chipset.agnus.beam : NULL;
     rigel_u16 hpos;
+    bool copper_idle = false;
 
     /* Derive dynamic flags from live state so queries stay accurate */
     if (ctx) {
@@ -824,17 +827,24 @@ void agnus_slot_scheduler_step(agnus_slot_scheduler_t *sched, RigelContext *ctx,
 
         sched->blitter_active = blitter_busy && dmacon_blten(sched->dmacon);
         sched->copper_active  = dmacon_copen(sched->dmacon);
-        /* WAIT comparison follows the beam without consuming the chip bus.
-         * Only an instruction fetch ready on this CCK requests a FREE slot. */
-        rigel_copper_domain_step(
+        /* The copper has every second clock. With a word to read it asks for the FREE
+         * slot; a WAIT that compares, or a pause, only needs the slot free and leaves
+         * the bus to the others. */
+        rigel_copper_domain_clock(
             &ctx->chipset.agnus.copper,
-            &ctx->chipset.agnus.beam,
-            &ctx->chipset.agnus.dma,
-            blitter_busy
+            &ctx->chipset.agnus.dma
         );
-        sched->copper_request =
+        sched->line_clocks = beam->line_clocks;
+        sched->copper_wants =
             sched->copper_active &&
-            ctx->chipset.agnus.copper.fetch_pending;
+            copper_wants_bus(&ctx->chipset.agnus.copper);
+        if (sched->copper_active &&
+            copper_bus_cycle(beam->hpos, beam->line_clocks)) {
+            sched->copper_request = sched->copper_wants;
+            copper_idle = !sched->copper_wants;
+        } else {
+            sched->copper_request = false;
+        }
         sched->blitter_nasty  = (sched->dmacon & DMACON_BLTPRI) != 0;
         sched->hpos           = beam->hpos;
         line_clocks           = beam->line_clocks;
@@ -886,6 +896,9 @@ void agnus_slot_scheduler_step(agnus_slot_scheduler_t *sched, RigelContext *ctx,
             owner = (agnus_slot_owner_t)(AGNUS_SLOT_AUDIO_0 + channel);
     }
 
+    if (copper_idle && owner == AGNUS_SLOT_FREE)
+        rigel_copper_service_idle_step(ctx);
+
     /* Dynamic slot overrides:
      *   The copper comes before the blitter: a fetch that is ready takes the
      *   FREE slot even during a blit, which only loses that one clock.
@@ -906,6 +919,15 @@ void agnus_slot_scheduler_step(agnus_slot_scheduler_t *sched, RigelContext *ctx,
     if (beam) {
         rigel_beam_domain_step(beam, 1);
         sched->hpos = beam->hpos;
+        if (ctx) {
+            /* For whoever asks between two clocks who owns the next one. */
+            sched->copper_wants =
+                sched->copper_active &&
+                copper_wants_bus(&ctx->chipset.agnus.copper);
+            sched->copper_request =
+                sched->copper_wants &&
+                copper_bus_cycle(beam->hpos, beam->line_clocks);
+        }
         if (ctx)
             rigel_denise_step(&ctx->chipset.denise, beam, 1u);
         if (beam->hpos == 0) {
@@ -1018,7 +1040,8 @@ rigel_u32 agnus_slot_scheduler_cpu_resume_in(
     for (h = (rigel_u16)(sched->hpos + 1u); h < line_clocks; h++) {
         agnus_slot_owner_t o = sched->table[h];
 
-        if (sched->copper_request && o == AGNUS_SLOT_FREE) {
+        if (sched->copper_wants && o == AGNUS_SLOT_FREE &&
+            copper_bus_cycle(h, line_clocks)) {
             o = AGNUS_SLOT_COPPER;
         } else if (sched->blitter_active) {
             if (o == AGNUS_SLOT_FREE ||

@@ -23,6 +23,13 @@ void copper_reset(copper_state_t *copper)
     copper->triggered     = false;
     copper->event_latched = false;
     copper->fetch_pending = false;
+    copper->ir1           = 0;
+    copper->second_word   = false;
+    copper->hold          = 0;
+    copper->skip_pending  = false;
+    copper->skip_ir1      = 0;
+    copper->skip_ir2      = 0;
+    copper->suppress_move = false;
 }
 
 void copper_vbl_reload(copper_state_t *copper)
@@ -30,6 +37,12 @@ void copper_vbl_reload(copper_state_t *copper)
     if (copper == NULL) {
         return;
     }
+
+    /* Whatever the old list was in the middle of is dropped. */
+    copper->second_word     = false;
+    copper->hold            = 0;
+    copper->skip_pending    = false;
+    copper->suppress_move   = false;
 
     if ((copper->cop1lc & 0x001ffffeu) == 0u) {
         copper->program_counter = 0u;

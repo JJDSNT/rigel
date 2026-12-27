@@ -130,6 +130,8 @@ typedef struct agnus_slot_scheduler {
      *   blitter_nasty  — blitter also steals CPU slots (BLTCON0 bit 10) */
     bool      copper_active;
     bool      copper_request;
+    bool      copper_wants;    /* the copper has a word to read at its next cycle */
+    rigel_u16 line_clocks;     /* of the line being stepped */
     bool      blitter_nasty;
     bool      blitter_active;
 

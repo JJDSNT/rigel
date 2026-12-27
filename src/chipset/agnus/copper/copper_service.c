@@ -1,6 +1,7 @@
 #include "agnus/copper/copper_service.h"
 
 #include "agnus/agnus_state.h"
+#include "agnus/blitter/blitter.h"
 #include "agnus/copper/copper_exec.h"
 #include "agnus/copper/copper_wait.h"
 #include "core/rigel_context.h"
@@ -126,28 +127,56 @@ void rigel_copper_service_step_program(RigelContext *ctx)
     if (copper->stopped_until_vbl) {
         return;
     }
-    if (!copper->enabled || !copper->fetch_pending) {
+    if (!copper->enabled || !copper->fetch_pending || copper->hold != 0u) {
         return;
     }
 
-    ir1 = rigel_agnus_copper_fetch16(ctx, copper->program_counter);
+    /* One word in a bus cycle. */
+    if (!copper->second_word) {
+        if (copper->skip_pending) {
+            /* The SKIP before this instruction looks at the beam now, not when it was read. */
+            copper->skip_pending = false;
+            copper->suppress_move =
+                !((copper->skip_ir2 & 0x8000u) == 0u && blitter_is_busy(&agnus->blitter) != 0) &&
+                copper_exec_skip_test(copper->skip_ir1, copper->skip_ir2,
+                                      copper_compare_hpos(agnus->beam.hpos, agnus->beam.line_clocks),
+                                      agnus->beam.vpos);
+        }
+        copper->ir1 = rigel_agnus_copper_fetch16(ctx, copper->program_counter);
+        copper->second_word = true;
+        return;
+    }
+
+    ir1 = copper->ir1;
     ir2 = rigel_agnus_copper_fetch16(ctx, copper->program_counter + 2u);
+    copper->second_word = false;
     rigel_copper_trace_fetch(ctx, copper, ir1, ir2);
-    copper->fetch_pending = false;
 
     if ((ir1 & 0x0001u) != 0) {
-        /* WAIT or SKIP — IR1 bit 0 = 1 distinguishes from MOVE */
+        /* WAIT or SKIP: IR1 bit 0 = 1 distinguishes from MOVE. A true SKIP before one
+         * of these does not skip it. */
+        copper->suppress_move = false;
         if (ir2 & 0x0001u) {
-            /* SKIP: advance past the next instruction if beam condition is met */
-            bool skip = copper_exec_skip_test(ir1, ir2,
-                                              agnus->beam.hpos, agnus->beam.vpos);
-            copper->program_counter += skip ? 8u : 4u;
-            copper->fetch_pending = true;
+            /* SKIP: two cycles go by, then the next instruction is read and the beam
+             * decides whether its write happens. */
+            copper->skip_pending = true;
+            copper->skip_ir1 = ir1;
+            copper->skip_ir2 = ir2;
+            copper->hold = 2;
+            copper->program_counter += 4u;
         } else {
             /* WAIT: stall until beam reaches the target position */
+            copper->fetch_pending = false;
             copper_wait_arm(copper, ir1, ir2);
-            /* fetch_pending stays false — copper_domain_step releases the wait */
+            /* fetch_pending stays false: the idle step releases the wait */
         }
+        return;
+    }
+
+    if (copper->suppress_move) {
+        /* Skipped: it was read, with the time that takes, and is not written. */
+        copper->suppress_move = false;
+        copper->program_counter += 4u;
         return;
     }
 
@@ -159,8 +188,39 @@ void rigel_copper_service_step_program(RigelContext *ctx)
     }
     if (copper->program_counter == pc_before) {
         copper->program_counter += 4u;
+    } else {
+        copper->hold = 2;       /* a jump: a word read for nothing, the jump cycle */
     }
     copper->triggered     = true;
     copper->event_latched = true;
     copper->fetch_pending = true;
+}
+
+void rigel_copper_service_idle_step(RigelContext *ctx)
+{
+    RigelAgnus *agnus;
+    copper_state_t *copper;
+    beam_state_t seen;
+
+    if (ctx == NULL) {
+        return;
+    }
+
+    agnus = &ctx->chipset.agnus;
+    copper = &agnus->copper;
+    if (!copper->enabled || copper->stopped_until_vbl) {
+        return;
+    }
+    if (copper->hold != 0u) {
+        copper->hold--;
+        return;
+    }
+    if (!copper->waiting) {
+        return;
+    }
+
+    seen = agnus->beam;
+    seen.hpos = copper_compare_hpos(agnus->beam.hpos, agnus->beam.line_clocks);
+    rigel_copper_domain_step(copper, &seen, &agnus->dma,
+                             blitter_is_busy(&agnus->blitter) != 0);
 }
