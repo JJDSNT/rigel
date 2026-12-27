@@ -41,6 +41,10 @@ void rigel_copper_domain_jump1(copper_state_t *copper)
     copper->event_latched = false;
     copper->fetch_pending = true;
     copper->waiting       = false;
+    copper->second_word   = false;
+    copper->hold          = 1;      /* the jump cycle, then the first word */
+    copper->skip_pending  = false;
+    copper->suppress_move = false;
 }
 
 void rigel_copper_domain_jump2(copper_state_t *copper)
@@ -54,6 +58,10 @@ void rigel_copper_domain_jump2(copper_state_t *copper)
     copper->event_latched = false;
     copper->fetch_pending = true;
     copper->waiting       = false;
+    copper->second_word   = false;
+    copper->hold          = 1;      /* the jump cycle, then the first word */
+    copper->skip_pending  = false;
+    copper->suppress_move = false;
 }
 
 void rigel_copper_domain_vbl_reload(copper_state_t *copper)
@@ -72,22 +80,38 @@ rigel_u32 rigel_copper_domain_cycles_to_wait(const copper_state_t *copper,
     if (copper == NULL || beam == NULL || !copper->waiting || copper->stopped_until_vbl)
         return COPPER_DEADLINE_NONE;
 
-    if (copper_beam_cmp(beam->vpos, beam->hpos,
+    if (copper->hold == 0u &&
+        copper_beam_cmp(beam->vpos, copper_compare_hpos(beam->hpos, beam->line_clocks),
                         copper->wait_vpos, copper->wait_hpos,
                         copper->wait_vpmask, copper->wait_hpmask))
         return 0;
+    if (copper->hold != 0u)
+        return 1;
 
     vertical = (rigel_u16)(beam->vpos & copper->wait_vpmask);
     target = (rigel_u16)(copper->wait_vpos & copper->wait_vpmask);
     if (vertical != target)
         return (rigel_u32)(beam->line_clocks - beam->hpos);
 
-    /* The first position to the right that satisfies the horizontal comparison. */
+    /* The first position to the right that satisfies the horizontal comparison. The copper
+     * compares up to four clocks before the beam is there, and no clock sooner than that
+     * matters to anyone. */
     for (target = (rigel_u16)(beam->hpos + 1u); target < beam->line_clocks; ++target) {
         if ((target & copper->wait_hpmask & 0xFEu) >= (copper->wait_hpos & copper->wait_hpmask & 0xFEu))
             break;
     }
-    return (rigel_u32)(target - beam->hpos);
+    return (rigel_u32)(target - beam->hpos) > 4u ? (rigel_u32)(target - beam->hpos) - 4u : 1u;
+}
+
+void rigel_copper_domain_clock(copper_state_t *copper, const dma_state_t *dma)
+{
+    if (copper == NULL || dma == NULL) {
+        return;
+    }
+
+    copper->triggered = false;
+    copper->enabled = (dma->dmacon & (RIGEL_DMACON_DMAEN | RIGEL_DMACON_COPEN))
+        == (RIGEL_DMACON_DMAEN | RIGEL_DMACON_COPEN);
 }
 
 void rigel_copper_domain_step(copper_state_t *copper, const beam_state_t *beam,

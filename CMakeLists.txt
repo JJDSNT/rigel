@@ -194,6 +194,7 @@ if(RIGEL_BUILD_TESTS)
         test_blitter_line_first_pixel
         test_copper
         test_copper_blitter_priority
+        test_copper_instruction_cost
     )
 
     foreach(test_name IN LISTS RIGEL_TESTS)
