@@ -87,7 +87,15 @@ static void compose_line(RigelDenise *denise)
      * i.e. 17 or 9 lores HPOS units after DDFSTRT.  BPLCON1 delays shift the
      * playfield further right, in lores-pixel steps. */
     unsigned pipeline_lead = is_hires ? 9u : 17u;
-    unsigned hscale = is_hires ? 2u : 1u;
+    /* Planes are drawn on this line only under these conditions. */
+    bool planes_drawn = output->visible_scanline && output->line_in_window &&
+                        depth > 0u && depth <= 6u && output->plane_word_count > 0u;
+    /* The pixels of this line. A line without planes inside a high resolution
+     * frame has only border and sprites on it, and the sprites are drawn in
+     * the pixels of the frame (sprite_hscale): the whole line is in those
+     * pixels then, the window and the collisions as well. */
+    bool line_wide = is_hires || (!planes_drawn && denise->video.width > 512u);
+    unsigned hscale = line_wide ? 2u : 1u;
     unsigned sprite_hscale = (denise->video.width > 512u || is_hires) ? 2u : 1u;
     unsigned ddf0 = ((unsigned)output->ddfstrt_lores + pipeline_lead) * hscale;
     /* The window of this line, as the registers have it now that the line is
@@ -204,7 +212,7 @@ static void compose_line(RigelDenise *denise)
 #endif
 
     scanline_count = RIGEL_DENISE_MAX_SCANLINE_PIXELS;
-    output->line_hires = is_hires;
+    output->line_hires = line_wide;
 
     /* Initialise the full raster line.  Outside the DIW there is only the
      * border, so those pixels must still start from COLOR00 and transparent PF
@@ -218,8 +226,7 @@ static void compose_line(RigelDenise *denise)
     rigel_simd_zero_u8(pf_active, scanline_count);
     rigel_simd_zero_u8(spr_active, scanline_count);
 
-    if (output->visible_scanline && output->line_in_window &&
-        depth > 0 && depth <= 6 && output->plane_word_count > 0) {
+    if (planes_drawn) {
         if (is_ham) {
             /* HAM6: each pixel depends on the previous; state advances even
              * for pixels outside the visible window (scroll, right clip). */
