@@ -46,7 +46,10 @@ void rigel_denise_display_window_update(RigelDenise *denise)
         return;
     }
 
-    ocs_diw = !(denise->chip_rev == AGNUS_REV_ECS && denise->regs.diwhigh != 0u);
+    /* The same rule as rigel_denise_display_window_now(): DIWHIGH holds from
+     * its own write to the next write of DIWSTRT or DIWSTOP, which put the
+     * high bits back to what the original chips have. */
+    ocs_diw = !(denise->chip_rev == AGNUS_REV_ECS && denise->regs.diwhigh_written);
 
     if (!ocs_diw) {
         rigel_u16 start_hi = (rigel_u16)(denise->regs.diwhigh & 0x00FFu);
