@@ -24,7 +24,7 @@ typedef struct copper_state {
     rigel_u16 ir1;
     bool second_word;     /* the first word is in ir1, the second comes next */
     rigel_u8 hold;        /* copper cycles to let pass before the next step */
-    bool skip_pending;    /* a SKIP decides when the next instruction is fetched */
+    bool skip_pending;    /* a SKIP decides one cycle before the next instruction is read */
     rigel_u16 skip_ir1;
     rigel_u16 skip_ir2;
     bool suppress_move;   /* the SKIP was true: the next MOVE is read, not written */
