@@ -8,7 +8,7 @@ static rigel_u16 beam_line_hmax(const beam_state_t *beam)
     return (rigel_u16)(beam->line_clocks + (beam->lol ? 1u : 0u));
 }
 
-static rigel_u16 beam_frame_vmax(const beam_state_t *beam)
+rigel_u16 beam_frame_vmax(const beam_state_t *beam)
 {
     return (rigel_u16)(beam->frame_lines + (beam->lof ? 1u : 0u));
 }
@@ -17,6 +17,7 @@ static void beam_advance_line(beam_state_t *beam)
 {
     beam->hpos = 0;
     beam->vpos = (rigel_u16)(beam->vpos + 1u);
+    beam->line_count += 1u;
 
     if (beam->lol_toggle)
         beam->lol ^= 1u;
@@ -27,10 +28,10 @@ static void beam_advance_line(beam_state_t *beam)
         beam->vpos = 0;
         beam->frame_count += 1u;
 
+        /* Without interlace the bit keeps the value it has: every frame is
+         * then a long one or every frame a short one. */
         if (beam->lof_toggle)
             beam->lof ^= 1u;
-        else
-            beam->lof = 0u;
 
         if (!beam->lol_toggle)
             beam->lol = 0u;
@@ -54,6 +55,7 @@ void beam_reset(beam_state_t *beam)
     beam->lol = 0;
     beam->lol_toggle = 0;
     beam->frame_count = 0;
+    beam->line_count = 0;
 }
 
 void beam_step(beam_state_t *beam, rigel_u16 clocks)

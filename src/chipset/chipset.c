@@ -64,18 +64,14 @@ void rigel_chipset_step(RigelContext *ctx, rigel_u32 cycles)
 
     bool vblank_before;
     rigel_u32 eclock_ticks;
-    rigel_u16 vpos_before;
-    rigel_u16 frame_lines;
-    rigel_u64 frame_before;
+    rigel_u64 lines_before;
     rigel_u64 hsync_pulses;
 
     chipset = &ctx->chipset;
     chipset->cycles = rigel_timing_advance(chipset->cycles, cycles);
 
     vblank_before = beam_in_vblank(&chipset->agnus.beam);
-    vpos_before = chipset->agnus.beam.vpos;
-    frame_before = chipset->agnus.beam.frame_count;
-    frame_lines = chipset->agnus.beam.frame_lines;
+    lines_before = chipset->agnus.beam.line_count;
 
     rigel_paula_set_dmacon(&chipset->paula, chipset->agnus.dma.dmacon);
     /* The /LED line, low for a bright LED, turns the audio filter on. */
@@ -89,13 +85,9 @@ void rigel_chipset_step(RigelContext *ctx, rigel_u32 cycles)
     }
 
     /* CIA-B TOD follows Agnus HSYNC, matching the legacy chipset glue. */
-    if (frame_lines != 0u) {
-        hsync_pulses =
-            ((chipset->agnus.beam.frame_count * (rigel_u64)frame_lines) + chipset->agnus.beam.vpos) -
-            ((frame_before * (rigel_u64)frame_lines) + vpos_before);
-        if (hsync_pulses > 0u) {
-            cia_tod_pulse(&chipset->cia[1], (rigel_u32)hsync_pulses);
-        }
+    hsync_pulses = chipset->agnus.beam.line_count - lines_before;
+    if (hsync_pulses > 0u) {
+        cia_tod_pulse(&chipset->cia[1], (rigel_u32)hsync_pulses);
     }
 
     /* CIA timers run at E-clock = CCK/5; accumulate remainder to avoid drift */

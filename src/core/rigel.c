@@ -287,6 +287,12 @@ rigel_u32 rigel_get_frame_cycles(const RigelContext *ctx)
         frame_lines = ctx->chipset.agnus.beam.frame_lines;
     }
 
+    /* A long frame has one line more; with interlace this is the frame
+     * the beam is in. */
+    if (ctx != NULL && ctx->chipset.agnus.beam.lof != 0u) {
+        frame_lines += 1u;
+    }
+
     return line_cycles * frame_lines;
 }
 

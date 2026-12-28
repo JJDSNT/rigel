@@ -26,6 +26,11 @@ frame, NTSC 262 and 59474, each within a microsecond of the real frame time
 once converted at `cck_hz`. Converted at `clock_hz` instead, both come out at
 half, and a drift correction built on that never converges.
 
+A frame is one line longer while the long frame bit is set, bit 15 of VPOSR:
+313 lines in PAL and 263 in NTSC. Interlace flips the bit at every frame.
+Without interlace it keeps the value it has, which a write to VPOSW sets, and
+`rigel_get_frame_cycles()` follows it. After a reset it is clear.
+
 The clock is configurable. `rigel_config_t.clock_hz` set to anything non-zero
 is used as given, so PAL and NTSC are the two obvious choices rather than the
 only ones — an exotic rate is a legitimate configuration and behaves the way
@@ -136,9 +141,9 @@ rigel_u16 vpos, hpos;
 bool exact = rigel_beam_position_at(&beam, cpu_time, &vpos, &hpos);
 ```
 
-The projection is exact for uniform progressive scan. It returns `false` for
-interlace, long-line toggling, transient LOF/LOL state, invalid snapshots, or a
-time before the snapshot. Hosts must then synchronize with the Rigel owner and
+The projection is exact for uniform progressive scan, of short frames or of
+long ones. It returns `false` for interlace, long-line toggling, transient LOL
+state, invalid snapshots, or a time before the snapshot. Hosts must then synchronize with the Rigel owner and
 read VPOSR/VHPOSR normally. The copied snapshot contains no context pointer and
 is safe to publish between host threads.
 
