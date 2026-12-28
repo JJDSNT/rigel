@@ -202,6 +202,7 @@ if(RIGEL_BUILD_TESTS)
         test_sprite_priority
         test_video_modes
         test_display_window_lines
+        test_diwhigh_window_rewrite
         test_simd
         test_baremetal_log
         test_blitter
