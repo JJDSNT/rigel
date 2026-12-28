@@ -557,7 +557,8 @@ static rigel_u16 bitplane_words_per_plane(const agnus_slot_scheduler_t *sched)
         int pipeline = ((int)(stop - start) & 4) ? 3 : 2;
         words = ((int)(stop - start) / (int)fetch_quantum) + pipeline;
     } else {
-        words = ((int)(stop - start) / (int)fetch_quantum) + 1;
+        /* Finish a partial eight-CCK unit from DDFSTRT, then fetch one more. */
+        words = ((int)(stop - start) + 7) / (int)fetch_quantum + 1;
     }
 
     if (words < 1)
@@ -624,7 +625,7 @@ void agnus_slot_scheduler_rebuild(agnus_slot_scheduler_t *sched,
     /* Bitplane DMA — suppressed during VBL and before DIWSTRT vertical line.
      * On OCS/ECS hardware the bitplane DMA gate is controlled vertically by the
      * DIW start line (DIWSTRT.VSTRT): DMA is inactive for vpos < vstrt.
-     * Horizontally it is bounded by DDFSTRT/DDFSTOP. */
+     * DDFSTRT and DDFSTOP determine how many words to schedule per plane. */
     if (!vbl && vpos >= sched->vstrt && dmacon_bplen(sched->dmacon)) {
         rigel_u16 h;
         rigel_u16 bpl_start = sched->ddfstrt;
