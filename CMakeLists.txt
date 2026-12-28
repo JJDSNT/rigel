@@ -17,6 +17,14 @@ option(RIGEL_ENABLE_STDLIB_ENV "Use getenv() for runtime trace knobs; disable fo
 option(RIGEL_ENABLE_STDLIB_ALLOC "Use calloc/free when no host allocator is installed" ON)
 option(RIGEL_ENABLE_HOSTED_RTC "Use libc time conversion when no RTC host is installed" ON)
 option(RIGEL_ENABLE_SIMD "Enable optional SIMD backends for internal pixel/buffer operations" ON)
+# On for a hosted build, off for the bare-metal one (RIGEL_ENABLE_STDIO_LOG=OFF),
+# unless the command line says which.
+if(RIGEL_ENABLE_STDIO_LOG)
+    set(RIGEL_RASTER_FRAME_DEFAULT ON)
+else()
+    set(RIGEL_RASTER_FRAME_DEFAULT OFF)
+endif()
+option(RIGEL_ENABLE_RASTER_FRAME "Keep the frame of the whole raster for rigel_get_raster_frame(); off saves its memory and its copies" ${RIGEL_RASTER_FRAME_DEFAULT})
 
 if(RIGEL_BUILD_TESTS OR RIGEL_BUILD_HARNESS)
     enable_testing()
@@ -152,6 +160,13 @@ if(RIGEL_ENABLE_HOSTED_RTC)
     target_compile_definitions(rigel PRIVATE RIGEL_ENABLE_HOSTED_RTC=1)
 else()
     target_compile_definitions(rigel PRIVATE RIGEL_ENABLE_HOSTED_RTC=0)
+endif()
+
+# Public: it changes the size of the context, which the tests look into.
+if(RIGEL_ENABLE_RASTER_FRAME)
+    target_compile_definitions(rigel PUBLIC RIGEL_ENABLE_RASTER_FRAME=1)
+else()
+    target_compile_definitions(rigel PUBLIC RIGEL_ENABLE_RASTER_FRAME=0)
 endif()
 
 if(RIGEL_ENABLE_SIMD)

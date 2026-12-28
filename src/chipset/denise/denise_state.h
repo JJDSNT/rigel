@@ -8,6 +8,14 @@
 #include "denise/sprites/collisions.h"
 #include "denise/sprites/sprites.h"
 
+/* The frame of the whole raster that rigel_get_raster_frame() gives. A host
+ * that does not use it builds with RIGEL_ENABLE_RASTER_FRAME=0 and saves its
+ * two buffers and the copy of every line into them. CMake always defines it;
+ * this is for a host that compiles the sources itself and says nothing. */
+#ifndef RIGEL_ENABLE_RASTER_FRAME
+#define RIGEL_ENABLE_RASTER_FRAME 1
+#endif
+
 enum {
     RIGEL_DENISE_MAX_SCANLINE_PIXELS = 1024,
     RIGEL_DENISE_MAX_PLANE_WORDS     = 64,
@@ -66,9 +74,11 @@ typedef struct rigel_denise_output_state {
     rigel_u32 frame_rgba[2][RIGEL_DENISE_MAX_LINES][RIGEL_DENISE_MAX_SCANLINE_PIXELS];
     rigel_u16 frame_rgb565[2][RIGEL_DENISE_MAX_LINES][RIGEL_DENISE_MAX_SCANLINE_PIXELS];
     rigel_u8  front_idx;
+#if RIGEL_ENABLE_RASTER_FRAME
     /* The same two buffers for the raster with its borders: row 0 is line
      * RIGEL_DENISE_RASTER_FIRST_LINE, low resolution lines have their pixels doubled. */
     rigel_u32 raster_rgba[2][RIGEL_DENISE_RASTER_LINES][RIGEL_DENISE_RASTER_WIDTH];
+#endif
     rigel_u16 raster_lines;     /* how many of them this video standard has */
     /* The display window is two flip-flops, not a rectangle: the vertical one
      * as the last finished line left it, and whether that line was inside. */

@@ -251,6 +251,20 @@ int main(void)
     if (m.ctx == NULL)
         return 1;
 
+#if defined(RIGEL_ENABLE_RASTER_FRAME) && !RIGEL_ENABLE_RASTER_FRAME
+    {
+        /* Built without the raster frame: all there is to check is that the
+         * call says so and leaves the frame alone. */
+        rigel_frame_t frame = { 0 };
+        bool got = rigel_get_raster_frame(m.ctx, &frame);
+
+        failed = got || frame.pixels != NULL || frame.width != 0u;
+        printf("%s no raster frame in this build\n", failed ? "FAIL" : "PASS");
+        rigel_destroy(m.ctx);
+        return failed;
+    }
+#endif
+
     /* One low resolution plane fetched over the whole width of the line. */
     rigel_custom_write16(m.ctx, AGNUS_DDFSTRT, 0x0030u);
     rigel_custom_write16(m.ctx, AGNUS_DDFSTOP, 0x00d8u);

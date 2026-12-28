@@ -73,6 +73,7 @@ static void copy_visible_line_to_target(const RigelDenise *denise)
     }
 }
 
+#if RIGEL_ENABLE_RASTER_FRAME
 /* The finished line, into the raster with its borders. */
 static void store_raster_line(rigel_denise_output_state_t *output)
 {
@@ -99,6 +100,7 @@ static void store_raster_line(rigel_denise_output_state_t *output)
         dst[x * 2u + 1u] = pixel;
     }
 }
+#endif
 
 void rigel_denise_framebuffer_reset(rigel_denise_output_state_t *output)
 {
@@ -117,7 +119,9 @@ void rigel_denise_framebuffer_reset(rigel_denise_output_state_t *output)
     (void)memset(output->scanline_rgb565, 0, sizeof(output->scanline_rgb565));
     (void)memset(output->frame_rgba, 0, sizeof(output->frame_rgba));
     (void)memset(output->frame_rgb565, 0, sizeof(output->frame_rgb565));
+#if RIGEL_ENABLE_RASTER_FRAME
     (void)memset(output->raster_rgba, 0, sizeof(output->raster_rgba));
+#endif
     output->raster_lines = RIGEL_DENISE_RASTER_LINES;
     output->vdiw_open = false;
     output->line_in_window = false;
@@ -200,7 +204,9 @@ void rigel_denise_framebuffer_sync_from_beam(RigelDenise *denise, const beam_sta
                          output->scanline_rgb565,
                          sizeof(output->scanline_rgb565));
             copy_visible_line_to_target(denise);
+#if RIGEL_ENABLE_RASTER_FRAME
             store_raster_line(output);
+#endif
         }
         (void)memset(output->plane_words, 0, sizeof(output->plane_words));
         output->plane_word_count = 0;
