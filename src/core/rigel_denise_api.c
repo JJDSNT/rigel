@@ -181,6 +181,15 @@ bool rigel_get_frame(const RigelContext *ctx, rigel_frame_t *frame)
     return true;
 }
 
+#if !RIGEL_ENABLE_RASTER_FRAME
+bool rigel_get_raster_frame(const RigelContext *ctx, rigel_frame_t *frame)
+{
+    /* Built without it: there is no such frame. */
+    (void)ctx;
+    (void)frame;
+    return false;
+}
+#else
 bool rigel_get_raster_frame(const RigelContext *ctx, rigel_frame_t *frame)
 {
     const RigelDenise *denise;
@@ -202,3 +211,4 @@ bool rigel_get_raster_frame(const RigelContext *ctx, rigel_frame_t *frame)
                  sizeof(frame->delta.dirty_lines));
     return true;
 }
+#endif

@@ -70,6 +70,18 @@ picture where it belongs.
 - `flags` and `delta` are those of `rigel_get_frame`: bit n of `dirty_lines`
   is raster line n, which is row n - 26 here.
 
+This frame has two buffers of its own in the context, about 1.7 MB, and every
+finished line is copied into one of them. `RIGEL_ENABLE_RASTER_FRAME` says
+whether Rigel is built with it. Without it the buffers and the copies are gone
+and `rigel_get_raster_frame` returns `false`.
+
+- A hosted CMake build has it, unless `-DRIGEL_ENABLE_RASTER_FRAME=OFF`.
+- The bare-metal CMake build (`-DRIGEL_ENABLE_STDIO_LOG=OFF`) does not, unless
+  `-DRIGEL_ENABLE_RASTER_FRAME=ON`. The default is chosen when the build
+  directory is first configured.
+- A host that compiles the sources itself has it, unless it defines
+  `RIGEL_ENABLE_RASTER_FRAME=0`.
+
 The display window is followed line by line. The vertical part is a flip-flop:
 it opens on the line that equals the start, closes on the line that equals the
 stop, and every frame starts outside. On OCS, and on ECS until `DIWHIGH` is

@@ -15,6 +15,8 @@ bool rigel_get_frame(const RigelContext *ctx, rigel_frame_t *frame);
  * rigel_get_frame: bit n of dirty_lines is raster line n, which is row n - 26
  * here. Valid until the next rigel_step. */
 bool rigel_get_raster_frame(const RigelContext *ctx, rigel_frame_t *frame);
+/* Returns false, and leaves `frame` alone, when Rigel was built with
+ * RIGEL_ENABLE_RASTER_FRAME=0. */
 
 /* Fill `out` with pixel data for raster line y (0–311 PAL, 0–261 NTSC).
  * `pixels_rgba` points into the internal frame buffer — valid until the next

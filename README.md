@@ -42,6 +42,10 @@ cmake -S . -B build-bare -DRIGEL_ENABLE_STDIO_LOG=OFF -DRIGEL_BUILD_TESTS=OFF
 cmake --build build-bare
 ```
 
+That build also leaves out the frame of the whole raster
+(`rigel_get_raster_frame`), about 1.7 MB of the context; add
+`-DRIGEL_ENABLE_RASTER_FRAME=ON` to keep it.
+
 SIMD pixel/buffer helpers are enabled by default where Rigel has a backend
 (SSE2 on x86_64, NEON on AArch64). Disable them with:
 
