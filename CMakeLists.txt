@@ -186,6 +186,7 @@ if(RIGEL_BUILD_TESTS)
         test_beam
         test_agnus_domains
         test_bplpt_write_during_fetch
+        test_ddf_unaligned_stop
         test_cia
         test_mfm_decode
         test_floppy
