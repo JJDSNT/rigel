@@ -102,10 +102,21 @@ void rigel_agnus_mmio_write_impl(RigelContext *ctx, rigel_u32 addr, rigel_u16 va
 
             /* While its line is being fetched the pointer has moved on:
              * the write lands on where it is now, and the words still to
-             * come are read from the new address. */
+             * come are read from the new address. Once the last word of
+             * the line is in, the pointer has had its modulo as well, and
+             * a write to one half must find it in the other. */
             if (on_the_way) {
-                ctx->chipset.agnus.bplpt.bplpt[plane] =
-                    (sched->bitplane_line_base[plane] + done) & 0x001ffffeu;
+                rigel_u32 now = sched->bitplane_line_base[plane] + done;
+
+                if (done != 0u && !sched->bitplane_written_after_fetch[plane] &&
+                    agnus_slot_scheduler_plane_line_done(sched, plane,
+                                                         ctx->chipset.agnus.beam.hpos)) {
+                    rigel_i16 mod = (rigel_i16)rigel_context_read_reg(
+                        ctx, (plane & 1u) ? AGNUS_BPLMOD2 : AGNUS_BPLMOD1);
+
+                    now = (rigel_u32)((int32_t)now + (int32_t)mod);
+                }
+                ctx->chipset.agnus.bplpt.bplpt[plane] = now & 0x001ffffeu;
             }
             if ((addr & 2u) == 0u)
                 bplpt_set_hi(&ctx->chipset.agnus.bplpt, plane, value);

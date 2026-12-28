@@ -7,6 +7,10 @@
  * the pointer has already had its modulo: what is written then is where
  * the next line starts, as it is. Programs that change the pointers from
  * a copper list after the fetch has started count on both.
+ *
+ * A pointer is two registers. One of them written after the last word
+ * leaves the other as the fetch and the modulo left it: the low half
+ * keeps the modulo, the high half keeps the carry.
  */
 #include "agnus/agnus_state.h"
 #include "agnus/mmio/agnus_regs.h"
@@ -160,6 +164,42 @@ static int after_the_fetch(struct machine *m)
     return failed;
 }
 
+/* One half written after the last word of the line: the other half is the
+ * pointer as twenty words and the modulo left it. */
+static int one_half_after_the_fetch(struct machine *m, unsigned line, rigel_u32 start,
+                                    unsigned reg, rigel_u16 value, rigel_u32 expected,
+                                    const char *what)
+{
+    unsigned late, next;
+    rigel_u32 first_next = 0;
+
+    rigel_custom_write16(m->ctx, AGNUS_BPLMOD1, MODULO);
+    run_to(m, line, 0u);
+    set_pointer(m, start);
+    run_to(m, line, 0xdcu);                                 /* every word of the line is in */
+    m->count = 0;
+    m->armed = 1;
+    rigel_custom_write16(m->ctx, reg, value);
+    run_to(m, line + 1u, 0x80u);
+    m->armed = 0;
+
+    late = words_on(m, line, NULL);
+    next = words_on(m, line + 1u, &first_next);
+    if (late != 0 || next == 0) {
+        printf("FAIL the lines were not fetched as the test expects: %u words after the write on its line, %u on the next\n",
+               late, next);
+        return 1;
+    }
+    if (first_next != expected) {
+        printf("FAIL %s written alone after the last word: next line starts at %06x, expected %06x\n",
+               what, (unsigned)first_next, (unsigned)expected);
+        return 1;
+    }
+    printf("PASS %s written alone after the last word: next line starts at %06x\n",
+           what, (unsigned)first_next);
+    return 0;
+}
+
 int main(void)
 {
     static struct machine m;
@@ -184,6 +224,12 @@ int main(void)
     run_to(&m, 200u, 0u);                                   /* into the next frame */
     failed |= during_the_fetch(&m);
     failed |= after_the_fetch(&m);
+    /* $2ff0 and twenty words and the modulo is $3028: the high half alone. */
+    failed |= one_half_after_the_fetch(&m, 140u, 0x002ff0u, AGNUS_BPL1PTH, 0x0001u,
+                                       0x013028u, "the high half");
+    /* $ffd0 and twenty words and the modulo is $10008: the low half alone. */
+    failed |= one_half_after_the_fetch(&m, 160u, 0x00ffd0u, AGNUS_BPL1PTH + 2u, 0x6000u,
+                                       0x016000u, "the low half");
 
     rigel_destroy(m.ctx);
     return failed;

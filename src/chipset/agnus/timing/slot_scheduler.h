@@ -171,6 +171,11 @@ void agnus_slot_scheduler_invalidate(agnus_slot_scheduler_t *sched, rigel_u16 dm
 void agnus_slot_scheduler_set_ddf(agnus_slot_scheduler_t *sched,
                                    rigel_u16 ddfstrt, rigel_u16 ddfstop);
 
+/* True when no fetch of this plane is left on the line after column hpos:
+ * its last word is in and its pointer has had the modulo. */
+bool agnus_slot_scheduler_plane_line_done(const agnus_slot_scheduler_t *sched,
+                                          unsigned plane, rigel_u16 hpos);
+
 /* Call whenever BPLCON0 BPU field [14:12] changes — updates cached depth. */
 void agnus_slot_scheduler_set_depth(agnus_slot_scheduler_t *sched, rigel_u16 depth);
 
