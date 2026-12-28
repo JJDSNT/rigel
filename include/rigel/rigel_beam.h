@@ -22,7 +22,7 @@ typedef struct rigel_beam_geometry {
     rigel_u16 hpos;        /* internal CCK counter; VHPOSR exposes hpos>>1 */
     rigel_u16 line_clocks; /* CCK per line, without the LOL extension     */
     rigel_u16 frame_lines; /* lines per frame, without the LOF extension  */
-    rigel_u8  lof;         /* long frame: +1 line in the current frame    */
+    rigel_u8  lof;         /* long frame: +1 line; kept without interlace  */
     rigel_u8  lol;         /* long line: +1 CCK in the current line       */
     rigel_u8  lof_toggle;  /* interlace: LOF flips at each frame boundary */
     rigel_u8  lol_toggle;  /* NTSC: LOL flips at each line boundary       */
@@ -34,8 +34,10 @@ rigel_beam_geometry_t rigel_get_beam_geometry(const RigelContext *ctx);
 /* Derive the beam counters at `time` (>= g->time) from a snapshot.
  *
  * Returns false when the scan is not uniform — interlace or NTSC long-line
- * toggling, or a transient LOF/LOL latched outside toggle mode — in which
- * case the caller must read the live VPOSR/VHPOSR instead. */
+ * toggling, or a transient LOL latched outside toggle mode — in which
+ * case the caller must read the live VPOSR/VHPOSR instead. A long frame
+ * bit that stays set without interlace is a uniform scan of frames one
+ * line longer. */
 bool rigel_beam_position_at(const rigel_beam_geometry_t *g,
                             rigel_cycle_t time,
                             rigel_u16 *vpos,

@@ -215,6 +215,7 @@ if(RIGEL_BUILD_TESTS)
         test_copper_blitter_priority
         test_copper_instruction_cost
         test_copper_skip_boundary
+        test_long_frame
     )
 
     foreach(test_name IN LISTS RIGEL_TESTS)

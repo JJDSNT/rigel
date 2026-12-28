@@ -16,7 +16,8 @@ bool rigel_agnus_mmio_has_reg(rigel_u32 addr)
         addr == RIGEL_REG_DDFSTRT  ||
         addr == RIGEL_REG_DDFSTOP  ||
         addr == AGNUS_VPOSR        ||
-        addr == AGNUS_VHPOSR) {
+        addr == AGNUS_VHPOSR       ||
+        addr == AGNUS_VPOSW) {
         return true;
     }
 

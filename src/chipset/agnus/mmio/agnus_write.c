@@ -78,6 +78,12 @@ void rigel_agnus_mmio_write_impl(RigelContext *ctx, rigel_u32 addr, rigel_u16 va
         );
         rigel_context_write_reg(ctx, addr, value);
         break;
+    case AGNUS_VPOSW:
+        /* Bit 15 is the long frame bit. The high bits of the vertical
+         * counter, in the same word, are not written: the beam stays
+         * where it is. */
+        ctx->chipset.agnus.beam.lof = (rigel_u8)(value >> 15);
+        break;
     case RIGEL_REG_BEAMCON0:
         if (ctx->chipset.agnus.chip_rev == AGNUS_REV_ECS) {
             /* Minimal ECS policy: bit 5 selects PAL timing; other programmable

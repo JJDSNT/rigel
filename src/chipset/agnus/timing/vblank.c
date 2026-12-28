@@ -5,7 +5,7 @@ rigel_u32 agnus_cycles_to_vertb(const beam_state_t *beam)
     rigel_u16 hpos        = beam->hpos;
     rigel_u16 vpos        = beam->vpos;
     rigel_u16 line_clocks = beam->line_clocks;
-    rigel_u16 frame_lines = beam->frame_lines;
+    rigel_u16 frame_lines = beam_frame_vmax(beam);
 
     if (agnus_is_vertb_position(hpos, vpos))
         return 0;
