@@ -792,6 +792,23 @@ void agnus_slot_scheduler_set_vstrt(agnus_slot_scheduler_t *sched, rigel_u16 diw
     }
 }
 
+bool agnus_slot_scheduler_plane_line_done(const agnus_slot_scheduler_t *sched,
+                                          unsigned plane, rigel_u16 hpos)
+{
+    unsigned depth = (unsigned)(sched->depth & 0x7u);
+    unsigned h;
+
+    if (depth == 0u || depth > 6u || plane >= depth)
+        return false;
+    for (h = (unsigned)hpos + 1u; h < AGNUS_SLOTS_PER_LINE; ++h) {
+        if (sched->table[h] == AGNUS_SLOT_BITPLANE &&
+            (sched->bitplane_slot_index[h] == 0xffffu ||
+             (unsigned)sched->bitplane_slot_index[h] % depth == plane))
+            return false;
+    }
+    return true;
+}
+
 void agnus_slot_scheduler_set_ddf(agnus_slot_scheduler_t *sched,
                                    rigel_u16 ddfstrt, rigel_u16 ddfstop)
 {
