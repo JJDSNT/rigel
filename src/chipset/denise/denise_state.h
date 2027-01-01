@@ -100,6 +100,8 @@ typedef struct rigel_denise_output_state {
     /* DDF start in lores pixel units (= CCKs); set by Agnus on DDFSTRT writes.
      * Used by compositor to place bitplane words at absolute scanline positions. */
     rigel_u16 ddfstrt_lores;
+    /* The same for the words of this line, latched with line_bplcon0. */
+    rigel_u16 line_ddfstrt_lores;
     /* Frame metadata: pending = accumulating for current frame;
      * completed = snapshotted at frame boundary for the host to read. */
     rigel_u32 pending_flags;

@@ -19,7 +19,9 @@ Agnus is the timing and DMA-facing core of the classic chipset inside Rigel.
   - Disk DMA at `AGNUS_HPOS_DISK_0` (0x07) and `AGNUS_HPOS_DISK_1` (0x09)
   - Audio DMA at `AGNUS_HPOS_AUDIO_0`–`AGNUS_HPOS_AUDIO_3` (0x0B–0x11)
   - Bitplane fetch in the DDFSTRT–DDFSTOP window. A DDFSTOP past `$D8` counts as
-    `$D8`, where the hardware stops by itself (`HARDDIS` of ECS is not modelled)
+    `$D8`, where the hardware stops by itself (`HARDDIS` of ECS is not modelled).
+    The fetch of a line begins when the beam comes to DDFSTRT: a start written
+    after that is for the next line, and one already passed gives no fetch
   - Copper at FREE slots when `DMAEN|COPEN`
   - Blitter at FREE (or CPU with BLTPRI) slots when the blitter is busy
 - **Copper**: pointer registers, jump registers, beam-bound WAIT, MOVE with COPCON
