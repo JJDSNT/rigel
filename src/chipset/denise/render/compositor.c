@@ -101,7 +101,7 @@ static void compose_line(RigelDenise *denise)
     /* The window of this line, as the registers have it now that the line is
      * over: a program may move it from one line to the next. */
     rigel_denise_window_t window = rigel_denise_display_window_now(denise);
-    rigel_u16 x_start = (rigel_u16)(window.hstart * hscale);
+    rigel_u16 x_start;
     rigel_u16 x_stop  = (rigel_u16)(window.hstop * hscale);     /* exclusive */
 #if RIGEL_ENABLE_STDLIB_ENV
     unsigned display_words = (denise->video.width + 15u) / 16u;
@@ -114,6 +114,11 @@ static void compose_line(RigelDenise *denise)
     uint8_t pf_prio[RIGEL_DENISE_MAX_SCANLINE_PIXELS];
     uint8_t pf_active[RIGEL_DENISE_MAX_SCANLINE_PIXELS];
     uint8_t spr_active[RIGEL_DENISE_MAX_SCANLINE_PIXELS];
+
+    /* The line before left the window open: it has no left edge here. */
+    if (output->line_starts_open)
+        window.hstart = 0u;
+    x_start = (rigel_u16)(window.hstart * hscale);
 
     /* Sprites render independently of the DIW; don't early-out based on
      * visible_scanline — the bitplane block below is guarded separately. */

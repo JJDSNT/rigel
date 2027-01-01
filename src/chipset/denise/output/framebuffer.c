@@ -125,6 +125,8 @@ void rigel_denise_framebuffer_reset(rigel_denise_output_state_t *output)
     output->raster_lines = RIGEL_DENISE_RASTER_LINES;
     output->vdiw_open = false;
     output->line_in_window = false;
+    output->hdiw_open = false;
+    output->line_starts_open = false;
     output->line_hires = false;
     output->front_idx = 0;
     (void)memset(output->plane_words, 0, sizeof(output->plane_words));

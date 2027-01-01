@@ -183,5 +183,14 @@ bool rigel_denise_display_window_line(RigelDenise *denise, rigel_u16 y)
         denise->output.vdiw_open = true;
     if (y == window.vstop)
         denise->output.vdiw_open = false;
+
+    /* The horizontal one closes only where the stop is. A stop past the last
+     * column never comes: the window is still open when the next line begins,
+     * and stays so, whatever the line or the frame, until a stop is reached. */
+    denise->output.line_starts_open = denise->output.hdiw_open;
+    if (window.hstop <= RIGEL_DENISE_LAST_COLUMN)
+        denise->output.hdiw_open = false;
+    else if (window.hstart <= RIGEL_DENISE_LAST_COLUMN)
+        denise->output.hdiw_open = true;
     return denise->output.vdiw_open;
 }
