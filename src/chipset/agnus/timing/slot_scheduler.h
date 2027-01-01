@@ -99,6 +99,9 @@ enum {
      * The exact start position depends on BPLCON0 (hires/lores) and DDFSTRT.
      * Only present on active scan lines within the vertical DIW. Enabled by BPLEN. */
     AGNUS_HPOS_BITPLANE_START = 0x35,
+    /* The last position where the fetch can stop: a later DDFSTOP counts as this
+     * one. ECS can lift the limit with HARDDIS in BEAMCON0, which is not modelled. */
+    AGNUS_HPOS_BITPLANE_HARD_STOP = 0xD8,
 };
 
 /* =========================================================================
