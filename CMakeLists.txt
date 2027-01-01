@@ -204,6 +204,7 @@ if(RIGEL_BUILD_TESTS)
         test_sprite_priority
         test_video_modes
         test_display_window_lines
+        test_display_window_start_reachability
         test_diwhigh_window_rewrite
         test_raster_sprite_columns
         test_simd
