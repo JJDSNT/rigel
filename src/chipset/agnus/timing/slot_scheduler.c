@@ -537,6 +537,10 @@ static rigel_u16 bitplane_words_per_plane(const agnus_slot_scheduler_t *sched)
     stop = (rigel_u16)(sched->ddfstop & 0x00FEu);
     fetch_quantum = sched->hires ? 4u : 8u;
 
+    /* The unit the hard stop falls in is the last one, as for a DDFSTOP. */
+    if (start < AGNUS_HPOS_BITPLANE_HARD_STOP && stop > AGNUS_HPOS_BITPLANE_HARD_STOP)
+        stop = AGNUS_HPOS_BITPLANE_HARD_STOP;
+
     if (stop <= start)
         return sched->hires ? 40u : 20u;
 
