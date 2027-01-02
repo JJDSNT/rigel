@@ -26,8 +26,10 @@ enum {
     RIGEL_DENISE_RASTER_LINES        = 286,
     RIGEL_DENISE_RASTER_FIRST_LORES  = 96,
     RIGEL_DENISE_RASTER_WIDTH        = 768,
-    /* The last column of a line, as DIWSTRT and DIWSTOP count them: 227 colour
-     * clocks are 454 low resolution pixels, and the count begins at 2. */
+    /* The first and the last column of a line, as DIWSTRT and DIWSTOP count
+     * them: 227 colour clocks are 454 low resolution pixels, and the count
+     * begins at 2. */
+    RIGEL_DENISE_FIRST_COLUMN        = 0x002,
     RIGEL_DENISE_LAST_COLUMN         = 0x1C7
 };
 
