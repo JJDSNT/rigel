@@ -189,6 +189,7 @@ if(RIGEL_BUILD_TESTS)
         test_ddf_unaligned_stop
         test_ddf_hard_stop
         test_ddfstrt_write_during_line
+        test_chip_ram_2mb
         test_cia
         test_mfm_decode
         test_floppy

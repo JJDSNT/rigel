@@ -16,9 +16,16 @@ static rigel_u32 rigel_context_chip_ram_visible_size(const RigelContext *ctx)
         return 0;
     }
 
-    model_limit = ctx->config.chipset_model == RIGEL_CHIPSET_ECS
-        ? 0x00100000u
-        : 0x00080000u;
+    /* The pointers of an ECS Agnus have 21 bits. How many address lines leave
+     * the chip depends on the variant: a host that has the full 2 MiB gets the
+     * one that reaches them, any other the 1 MiB one. */
+    if (ctx->config.chipset_model != RIGEL_CHIPSET_ECS) {
+        model_limit = 0x00080000u;
+    } else if (ctx->config.chip_ram_size >= 0x00200000u) {
+        model_limit = 0x00200000u;
+    } else {
+        model_limit = 0x00100000u;
+    }
 
     if (ctx->config.chip_ram_size != 0u &&
         ctx->config.chip_ram_size < model_limit) {

@@ -28,7 +28,8 @@ Implemented ECS pieces:
   are intentionally not implemented yet.
 - Chip RAM DMA accesses are routed through the chipset-visible bus interface:
   - OCS wraps at 512 KiB
-  - ECS wraps at 1 MiB
+  - ECS wraps at 1 MiB, or at 2 MiB when `rigel_config_t.chip_ram_size` is at
+    least 2 MiB
   - if `rigel_config_t.chip_ram_size` is smaller than the model limit, the
     smaller configured size is used as the visible wrap point.
 
@@ -39,8 +40,8 @@ Implemented ECS pieces:
 - SuperHires/ECS Denise output. Current renderer supports lores/hires-era paths,
   but not SHRES pixel cadence, display width, or sprite resolution effects.
 - Productivity/31 kHz modes.
-- 2 MiB ECS Agnus variants are not modelled yet; current ECS policy is the
-  1 MiB HR/Fat Agnus window.
+- The `VPOSR` ID of the 2 MiB ECS Agnus variants: `$20`/`$30` is shown for both
+  sizes.
 - `BPLCON3` semantics: sprite resolution (`SPRES`), bank/compare bits, and any
   Denise-side effects needed by ECS software.
 - Broader ECS register map behaviour for currently unimplemented registers:
@@ -51,4 +52,3 @@ Implemented ECS pieces:
 1. Keep chipset model as the feature gate for all ECS-only behaviour.
 2. Add one ECS register at a time with tests that cover OCS ignore/mask behaviour.
 3. Treat SuperHires and productivity as renderer/timing work, not as simple MMIO latches.
-4. Expand Chip RAM policy only when adding explicit 2 MiB ECS Agnus variants.

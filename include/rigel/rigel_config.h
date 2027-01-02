@@ -91,6 +91,12 @@ typedef struct rigel_config {
      * Leave at 0 for the rate matching video_std.
      */
     rigel_u32         clock_hz;
+    /*
+     * Chip RAM in bytes, a power of two. DMA addresses wrap at this size or at
+     * what Agnus reaches, whichever is smaller: 512 KiB for OCS, 1 MiB for ECS,
+     * and 2 MiB for ECS with 0x200000 bytes or more here. 0 is the limit of the
+     * model, 1 MiB for ECS.
+     */
     rigel_u32         chip_ram_size;
     bool              enable_trace;
     rigel_chip_ram_if_t chip_ram;
