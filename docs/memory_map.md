@@ -72,7 +72,10 @@ scheduler enforces this; a channel without `DMAEN` is not assigned a DMA slot.
 ## Chip RAM access
 
 Chip RAM is never mapped inside Rigel. The host supplies `read16`/`write16`
-callbacks in `rigel_config_t`. Internal domains call those callbacks:
+callbacks in `rigel_config_t`. Addresses reach them already wrapped at the Chip
+RAM that Agnus sees: 512 KiB for OCS, 1 MiB for ECS, 2 MiB for ECS when
+`chip_ram_size` is at least 2 MiB, and never more than `chip_ram_size`. Internal
+domains call those callbacks:
 
 | Domain         | Access type | Purpose                        |
 |----------------|-------------|--------------------------------|

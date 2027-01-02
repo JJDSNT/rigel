@@ -33,7 +33,9 @@ Agnus is the timing and DMA-facing core of the classic chipset inside Rigel.
   Agnus exposes ECS IDs through `VPOSR`, accepts `BEAMCON0` PAL/NTSC selection,
   and Denise exposes `DENISEID` plus `DIWHIGH`.
 - **Chip RAM visibility**: DMA uses a chipset-visible Chip RAM interface.
-  OCS wraps at 512 KiB; ECS currently wraps at 1 MiB.
+  OCS wraps at 512 KiB; ECS wraps at 1 MiB, or at 2 MiB when
+  `rigel_config_t.chip_ram_size` is at least that. `VPOSR` shows the same Agnus
+  ID for both ECS sizes.
 
 ## Structural rules
 
@@ -63,5 +65,5 @@ bit 9) and the channel enable bit are set:
 
 - ECS programmable beam timing beyond `BEAMCON0` bit 5
 - ECS SuperHires/Productivity display modes
-- 2 MiB ECS Agnus variants
+- The `VPOSR` ID of the 2 MiB ECS Agnus variants
 - `BPLCON3` display semantics

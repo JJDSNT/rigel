@@ -10,7 +10,7 @@ typedef enum agnus_video_std {
 /* Chip revision — affects available DMA channels and address width */
 typedef enum agnus_chip_rev {
     AGNUS_REV_OCS  = 0,  /* 8361/8367 — 512 KB address space */
-    AGNUS_REV_ECS  = 1,  /* 8372A     — 1 MB address space   */
+    AGNUS_REV_ECS  = 1,  /* 8372A, 1 MB address space; 2 MB with that much Chip RAM */
     AGNUS_REV_AGA  = 2,  /* 8374 Alice — not yet supported   */
 } agnus_chip_rev_t;
 
