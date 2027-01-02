@@ -121,6 +121,8 @@ typedef struct agnus_slot_scheduler {
     rigel_u16 dmacon;     /* DMACON value at last rebuild   */
     rigel_u16 ddfstrt;    /* bitplane fetch start hpos      */
     rigel_u16 ddfstop;    /* bitplane fetch stop hpos       */
+    rigel_u16 line_ddfstrt; /* where the fetch of this line began, or
+                             * AGNUS_SLOTS_PER_LINE before it has */
     rigel_u16 depth;      /* BPU field from BPLCON0[14:12]  */
     bool      line_is_vbl; /* true = VBL line, sprite/bpl suppressed */
 

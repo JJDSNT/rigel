@@ -81,7 +81,7 @@ static void compose_line(RigelDenise *denise)
     unsigned pf2p    = (bplcon2 >> 3) & 0x7u;
     bool pf2_over_pf1 = (bplcon2 & 0x0040u) != 0u;
     /* Absolute lores position of word 0 pixel 0.
-     * ddfstrt_lores is the raw HPOS (DDFSTRT*2).  The fetch→shifter pipeline
+     * line_ddfstrt is the raw HPOS (DDFSTRT*2).  The fetch→shifter pipeline
      * delays first output by 8.5 CCK in lores and 4.5 CCK in hires (HRM:
      * DDFSTRT = DIWSTRT_H/2 - 8.5 lores / - 4.5 hires for flush alignment),
      * i.e. 17 or 9 lores HPOS units after DDFSTRT.  BPLCON1 delays shift the
@@ -97,7 +97,10 @@ static void compose_line(RigelDenise *denise)
     bool line_wide = is_hires || (!planes_drawn && denise->video.width > 512u);
     unsigned hscale = line_wide ? 2u : 1u;
     unsigned sprite_hscale = (denise->video.width > 512u || is_hires) ? 2u : 1u;
-    unsigned ddf0 = ((unsigned)output->ddfstrt_lores + pipeline_lead) * hscale;
+    unsigned line_ddfstrt = output->line_bplcon_valid
+        ? output->line_ddfstrt_lores
+        : output->ddfstrt_lores;
+    unsigned ddf0 = (line_ddfstrt + pipeline_lead) * hscale;
     /* The window of this line, as the registers have it now that the line is
      * over: a program may move it from one line to the next. */
     rigel_denise_window_t window = rigel_denise_display_window_now(denise);

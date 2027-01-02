@@ -352,6 +352,8 @@ static void dispatch_slot(agnus_slot_owner_t owner,
                         ctx->chipset.denise.regs.bplcon1;
                     ctx->chipset.denise.output.line_bplcon2 =
                         ctx->chipset.denise.regs.bplcon2;
+                    ctx->chipset.denise.output.line_ddfstrt_lores =
+                        (rigel_u16)((agnus->scheduler.line_ddfstrt & 0x00FCu) << 1u);
                     ctx->chipset.denise.output.line_bplcon_valid = true;
                 }
 
@@ -518,7 +520,8 @@ static void fill_bitplane_slot(agnus_slot_scheduler_t *sched,
     }
 }
 
-static rigel_u16 bitplane_words_per_plane(const agnus_slot_scheduler_t *sched)
+static rigel_u16 bitplane_words_per_plane(const agnus_slot_scheduler_t *sched,
+                                          rigel_u16 ddfstrt)
 {
     rigel_u16 depth;
     rigel_u16 start;
@@ -533,7 +536,7 @@ static rigel_u16 bitplane_words_per_plane(const agnus_slot_scheduler_t *sched)
     if (depth == 0u || depth > 6u)
         return 0;
 
-    start = (rigel_u16)(sched->ddfstrt & (sched->hires ? 0x00FEu : 0x00FCu));
+    start = (rigel_u16)(ddfstrt & (sched->hires ? 0x00FEu : 0x00FCu));
     stop = (rigel_u16)(sched->ddfstop & 0x00FEu);
     fetch_quantum = sched->hires ? 4u : 8u;
 
@@ -632,10 +635,19 @@ void agnus_slot_scheduler_rebuild(agnus_slot_scheduler_t *sched,
      * DDFSTRT and DDFSTOP determine how many words to schedule per plane. */
     if (!vbl && vpos >= sched->vstrt && dmacon_bplen(sched->dmacon)) {
         rigel_u16 h;
-        rigel_u16 bpl_start = sched->ddfstrt;
-        if (sched->hires) {
+        rigel_u16 bpl_start = sched->line_ddfstrt;
+
+        /* The fetch begins when the beam comes to DDFSTRT and then no longer
+         * looks at it: a start written later is for the next line, and one
+         * the beam has already passed gives this line no fetch. */
+        if (bpl_start == AGNUS_SLOTS_PER_LINE && sched->ddfstrt >= sched->hpos)
+            bpl_start = sched->ddfstrt;
+
+        if (bpl_start >= AGNUS_SLOTS_PER_LINE) {
+            /* No fetch on this line. */
+        } else if (sched->hires) {
             rigel_u16 target_slots =
-                (rigel_u16)(bitplane_words_per_plane(sched) *
+                (rigel_u16)(bitplane_words_per_plane(sched, bpl_start) *
                             (rigel_u16)(sched->depth & 0x7u));
 
             for (h = bpl_start;
@@ -651,7 +663,7 @@ void agnus_slot_scheduler_rebuild(agnus_slot_scheduler_t *sched,
             static const rigel_u16 lores_plane_order[8] = {
                 7u, 3u, 5u, 1u, 6u, 2u, 4u, 0u
             };
-            rigel_u16 words = bitplane_words_per_plane(sched);
+            rigel_u16 words = bitplane_words_per_plane(sched, bpl_start);
             rigel_u16 depth = (rigel_u16)(sched->depth & 0x7u);
             rigel_u16 word;
             rigel_u16 plane;
@@ -745,6 +757,7 @@ void agnus_slot_scheduler_init(agnus_slot_scheduler_t *sched)
     sched->dmacon            = 0;
     sched->ddfstrt           = AGNUS_HPOS_BITPLANE_START;
     sched->ddfstop           = AGNUS_SLOTS_PER_LINE;    /* no upper limit until host sets it */
+    sched->line_ddfstrt      = AGNUS_SLOTS_PER_LINE;
     sched->depth             = 0;
     sched->line_is_vbl       = false;
     sched->table_dirty       = true;
@@ -882,6 +895,11 @@ void agnus_slot_scheduler_step(agnus_slot_scheduler_t *sched, RigelContext *ctx,
         sched->hpos           = beam->hpos;
         line_clocks           = beam->line_clocks;
     }
+
+    if (sched->hpos == 0u)
+        sched->line_ddfstrt = AGNUS_SLOTS_PER_LINE;
+    if (sched->hpos == sched->ddfstrt)
+        sched->line_ddfstrt = sched->ddfstrt;
 
     /* Rebuild slot table if DMACON changed or a new line started */
     if (sched->table_dirty)
