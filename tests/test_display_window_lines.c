@@ -147,7 +147,8 @@ static int eight_lines(struct machine *m)
 }
 
 /* Three bands with their own left and right edges; the last line is $30,
- * which is line 304. */
+ * which is line 304. The stop of the second band, $1D3, is past the end of the
+ * line: the window it leaves open begins the first line of the third. */
 static int three_bands(struct machine *m)
 {
     static const struct write writes[] = {
@@ -160,7 +161,7 @@ static int three_bands(struct machine *m)
         {  40u, 0x090u, 0 }, {  41u, 0x090u, 1 },
         { 100u, 0x075u, 0 }, { 100u, 0x07bu, 1 }, { 100u, 0x1b8u, 1 }, { 100u, 0x1bau, 0 },
         { 211u, 0x075u, 0 }, { 212u, 0x075u, 1 }, { 220u, 0x075u, 1 }, { 220u, 0x1d0u, 1 },
-        { 241u, 0x075u, 1 }, { 242u, 0x075u, 0 },
+        { 241u, 0x075u, 1 }, { 242u, 0x075u, 1 }, { 243u, 0x075u, 0 },
         { 250u, 0x07bu, 0 }, { 250u, 0x085u, 1 }, { 250u, 0x1c2u, 0 },
         { 300u, 0x085u, 1 }, { 303u, 0x085u, 1 }, { 304u, 0x085u, 0 },
     };
@@ -206,6 +207,29 @@ static int start_written_while_open(struct machine *m)
 
     play(m, writes, COUNT(writes));
     return check(m, "the first line written again while the window is open", points, COUNT(points));
+}
+
+/* A stop past the last column, $1C7, is never reached: the window stays open
+ * from one line to the next and has no left edge, whatever DIWSTRT says,
+ * up to the line whose stop closes it. */
+static int stop_past_the_line(struct machine *m)
+{
+    static const struct write writes[] = {
+        {   0u, AGNUS_DIWSTRT, 0x28c2u }, {   0u, AGNUS_DIWSTOP, 0x32c1u },
+        {   0u, AGNUS_BPLCON0, 0x1200u },
+        { 100u, AGNUS_DIWSTOP, 0x32efu },
+        { 200u, AGNUS_DIWSTOP, 0x32c1u },
+    };
+    static const struct point points[] = {
+        {  60u, 0x090u, 0 }, {  60u, 0x0c1u, 0 }, {  60u, 0x0c2u, 1 }, {  60u, 0x1c1u, 0 },
+        { 100u, 0x090u, 0 }, { 100u, 0x0c2u, 1 }, { 100u, 0x1c5u, 1 },
+        { 101u, 0x090u, 1 }, { 150u, 0x090u, 1 }, { 150u, 0x0c2u, 1 }, { 199u, 0x090u, 1 },
+        { 200u, 0x090u, 1 }, { 200u, 0x1c1u, 0 },
+        { 201u, 0x090u, 0 }, { 201u, 0x0c2u, 1 }, { 201u, 0x1c1u, 0 },
+    };
+
+    play(m, writes, COUNT(writes));
+    return check(m, "a stop past the end of the line", points, COUNT(points));
 }
 
 /* Sixteen pixels of sprite on lines first to last, from column on. */
@@ -279,6 +303,7 @@ int main(void)
     failed |= three_bands(&m);
     failed |= second_window_below(&m);
     failed |= start_written_while_open(&m);
+    failed |= stop_past_the_line(&m);
     failed |= sprites_outside(&m);
 
     rigel_destroy(m.ctx);

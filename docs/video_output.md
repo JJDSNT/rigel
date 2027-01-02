@@ -87,8 +87,11 @@ it opens on the line that equals the start, closes on the line that equals the
 stop, and every frame starts outside. On OCS, and on ECS until `DIWHIGH` is
 written, the ninth bit of the last line is the opposite of the eighth, so `$2C`
 is line 300 and `$F4` is line 244; a stop the beam never reaches leaves the
-window open to the end of the frame. The horizontal part is taken once per
-line, from the registers as they are when the line ends. Outside the window
+window open to the end of the frame. The horizontal part is a flip-flop too,
+taken once per line from the registers as they are when the line ends. A line
+begins at column 2 and ends at column `$1C7`: a stop past it never closes the
+window, and the lines after it are open from their left edge until a stop is
+reached; a start outside those columns does not open it. Outside the window
 the planes are not drawn: there is only the border. Sprites are gated the same
 way; letting them into the border (BRDSPRT) belongs to AGA, which Rigel does
 not model.

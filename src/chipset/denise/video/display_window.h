@@ -15,8 +15,8 @@ typedef struct rigel_denise_window {
 
 rigel_denise_window_t rigel_denise_display_window_now(const RigelDenise *denise);
 
-/* Takes the vertical flip-flop over line y, which the beam has just finished,
- * and says whether that line was inside the window. */
+/* Takes both flip-flops over line y, which the beam has just finished, and
+ * says whether that line was inside the vertical window. */
 bool rigel_denise_display_window_line(RigelDenise *denise, rigel_u16 y);
 
 #endif

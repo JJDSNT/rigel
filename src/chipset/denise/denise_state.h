@@ -25,7 +25,12 @@ enum {
     RIGEL_DENISE_RASTER_FIRST_LINE   = 26,
     RIGEL_DENISE_RASTER_LINES        = 286,
     RIGEL_DENISE_RASTER_FIRST_LORES  = 96,
-    RIGEL_DENISE_RASTER_WIDTH        = 768
+    RIGEL_DENISE_RASTER_WIDTH        = 768,
+    /* The first and the last column of a line, as DIWSTRT and DIWSTOP count
+     * them: 227 colour clocks are 454 low resolution pixels, and the count
+     * begins at 2. */
+    RIGEL_DENISE_FIRST_COLUMN        = 0x002,
+    RIGEL_DENISE_LAST_COLUMN         = 0x1C7
 };
 
 typedef struct rigel_denise_register_file {
@@ -81,9 +86,12 @@ typedef struct rigel_denise_output_state {
 #endif
     rigel_u16 raster_lines;     /* how many of them this video standard has */
     /* The display window is two flip-flops, not a rectangle: the vertical one
-     * as the last finished line left it, and whether that line was inside. */
+     * as the last finished line left it, and whether that line was inside;
+     * the horizontal one the same way, and how that line began. */
     bool vdiw_open;
     bool line_in_window;
+    bool hdiw_open;
+    bool line_starts_open;
     bool line_hires;            /* scanline_rgba holds high resolution pixels */
     bool visible_scanline;
     bool scanline_dirty;
